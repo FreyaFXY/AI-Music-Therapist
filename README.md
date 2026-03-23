@@ -88,5 +88,8 @@ npm run dev
 访问浏览器：http://127.0.0.1:5173/
 - 调试指引: F12 打开控制台可查阅 SDK 的连接状态、API 拦截器输出及双语字典的实时切换日志。
 
+<video src="https://github.com/LaGrange151235/CSCI534-Project/main/demo.mp4?raw=true" width="100%" controls></video>
+
+
 ---
 *AI Music-therapy Chatbot - Healing your soul through every beat.*
