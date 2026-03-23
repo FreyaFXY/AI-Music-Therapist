@@ -8,11 +8,7 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <!-- 动态背景 -->
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-
+    <!-- 纯色背景应用 (通过 CSS 变量控制) -->
     <div class="app-wrapper">
       
       <!-- 绝对定位的全局控制栏 (置于一切视图之上) -->
@@ -156,7 +152,7 @@
             </div>
             
             <div style="display: flex; gap: 10px; margin-bottom: 5px;">
-               <select id="global-search-type" style="background: var(--btn-sec-bg); color: var(--text-primary); border: none; border-radius: 12px; padding: 8px 10px; outline: none; font-weight: 600;">
+               <select id="global-search-type">
                   <option value="track">...</option>
                   <option value="album">...</option>
                </select>
