@@ -91,8 +91,8 @@ let rootSearchHasMore = false;
 
 const dict = {
     zh: {
-        appTitle: "音乐疗愈",
-        appDesc: "AI驱动的音乐疗愈聊天机器人",
+        appTitle: "AI Music-therapy Chatbot",
+        appDesc: "AI 音乐疗愈聊天机器人",
         loginBtn: "登录 Spotify",
         startListen: "开始播放",
         logout: "退出登录",
@@ -139,8 +139,8 @@ const dict = {
         searchError: "拦截到异常崩溃："
     },
     en: {
-        appTitle: "Music Therapy",
-        appDesc: "AI-Powered Music Therapy Chatbot",
+        appTitle: "AI Music-therapy Chatbot",
+        appDesc: "AI-Powered Music Therapy Solution",
         loginBtn: "Link to Spotify",
         startListen: "Start Playing",
         logout: "Logout",
