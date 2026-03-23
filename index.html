@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Spotify Recent Player</title>
+    <title>Lumina Therapy</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css" />
   </head>
@@ -36,8 +36,8 @@
       <div id="app" class="glass-panel">
         <!-- 未登录界面 -->
         <div id="login-view" class="view active">
-          <h1 id="ui-title">Spotify 记忆胶囊</h1>
-          <p id="ui-desc">为您抓取并自动播放最近循环的绝美音乐</p>
+          <h1 id="ui-title">...</h1>
+          <p id="ui-desc">...</p>
           <button id="login-btn" class="btn primary">Connecting to Spotify</button>
         </div>
 
@@ -64,8 +64,8 @@
                  </div>
               </div>
               <div class="track-info">
-                <h2 id="now-playing-title">等待播放...</h2>
-                <p id="now-playing-artist">--</p>
+                <h2 id="now-playing-title">...</h2>
+                <p id="now-playing-artist">...</p>
               </div>
 
               <!-- 新增的进度条区块 -->
@@ -130,10 +130,10 @@
           <!-- 右侧：抽屉播放列表区 -->
           <div class="playlist-sidebar">
              <div class="playlist-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 id="ui-queue-title">播放队列</h3>
+                <h3 id="ui-queue-title">...</h3>
                 <div style="display: flex; gap: 10px; align-items: center;">
                   <span id="track-count" class="track-count-badge">0</span>
-                  <button id="add-track-btn" class="control-btn" title="添加音乐" style="font-size: 24px; font-weight: 300; padding: 0 5px;">+</button>
+                  <button id="add-track-btn" class="control-btn" title="..." style="font-size: 24px; font-weight: 300; padding: 0 5px;">+</button>
                 </div>
              </div>
 
@@ -152,53 +152,49 @@
                <button id="back-to-player-btn" class="control-btn" style="padding: 0; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--btn-sec-bg);">
                   <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                </button>
-               <h2 id="ui-search-title" style="margin: 0; font-size: 20px;">探索音乐补给</h2>
+               <h2 id="ui-search-title" style="margin: 0; font-size: 20px;">...</h2>
             </div>
             
             <div style="display: flex; gap: 10px; margin-bottom: 5px;">
                <select id="global-search-type" style="background: var(--btn-sec-bg); color: var(--text-primary); border: none; border-radius: 12px; padding: 8px 10px; outline: none; font-weight: 600;">
-                  <option value="track">找单曲</option>
-
-                  <option value="album">找专辑</option>
+                  <option value="track">...</option>
+                  <option value="album">...</option>
                </select>
-               <input type="text" id="global-search-input" placeholder="输入名称..." style="flex: 1; border-radius: 12px; border: none; padding: 8px 15px; background: rgba(255,255,255,0.08); color: var(--text-primary); outline: none;">
-               <button id="global-search-btn" class="btn primary small" style="padding: 0 20px;">搜索</button>
+               <input type="text" id="global-search-input" placeholder="..." style="flex: 1; border-radius: 12px; border: none; padding: 8px 15px; background: rgba(255,255,255,0.08); color: var(--text-primary); outline: none;">
+               <button id="global-search-btn" class="btn primary small" style="padding: 0 20px;">...</button>
             </div>
             
             <div id="search-breadcrumbs" class="hidden" style="margin-bottom: 12px; font-size: 13px; color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 5px; padding: 8px; background: rgba(29,185,84,0.1); border-radius: 8px; width: fit-content;">
-                &larr; 返回全局检索
+                ...
             </div>
 
             <!-- 共用的列表视口 -->
             <div id="global-search-results" class="track-list" style="flex: 1; overflow-y: auto; padding-right: 5px; margin-top: 10px;">
                 <div style="height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); opacity: 0.5;">
-                    键入关键词以发掘广袤深邃的 Spotify 宇宙
+                    ...
                 </div>
             </div>
 
             <!-- 批量添加栏 -->
             <div id="batch-add-container" class="hidden" style="margin-top: 15px; display: flex; justify-content: space-between; align-items: center; padding-top: 15px; border-top: 1px solid var(--glass-border);">
                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: var(--text-secondary);">
-                  <input type="checkbox" id="select-all-cb" style="width:16px; height:16px; accent-color: var(--accent);"> <span>全选</span>
+                  <input type="checkbox" id="select-all-cb" style="width:16px; height:16px; accent-color: var(--accent);"> <span>...</span>
                </label>
-               <button id="batch-add-btn" class="btn primary small" style="box-shadow: 0 4px 15px rgba(29,185,84,0.4); padding: 8px 24px;">注入序列 (0)</button>
+               <button id="batch-add-btn" class="btn primary small" style="box-shadow: 0 4px 15px rgba(29,185,84,0.4); padding: 8px 24px;">...</button>
             </div>
         </div>
 
         <!-- 重复加歌防御拦截面板 -->
         <div id="duplicate-modal" class="hidden" style="position: absolute; inset: 0; z-index: 2000; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px;">
              <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 35px 25px; border-radius: 20px; width: 85%; max-width: 320px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
-                 <h3 id="ui-dup-title" style="margin-top: 0; text-align: center; color: #ffeb3b; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                    <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                    重叠警告
-                 </h3>
-                 <p id="ui-dup-desc" style="text-align: center; color: var(--text-primary); font-size: 14px; line-height: 1.6; margin-bottom: 25px;">有部分轨道序列已在播放池中存在。是否执意要追加重尾部制造回音？</p>
+                 <h3 id="ui-dup-title" style="margin-top: 0; text-align: center; color: #ffeb3b; display: flex; align-items: center; justify-content: center; gap: 8px;">...</h3>
+                 <p id="ui-dup-desc" style="text-align: center; color: var(--text-primary); font-size: 14px; line-height: 1.6; margin-bottom: 25px;">...</p>
                  <label style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 25px; font-size: 13px; color: var(--text-secondary); cursor: pointer;">
-                     <input type="checkbox" id="skip-duplicate-cb" style="accent-color: var(--accent);"> <span>以后不再阻拦我</span>
+                     <input type="checkbox" id="skip-duplicate-cb" style="accent-color: var(--accent);"> <span>...</span>
                  </label>
                  <div style="display: flex; gap: 15px; width: 100%;">
-                     <button id="dup-cancel-btn" class="btn secondary" style="flex: 1;">挂起</button>
-                     <button id="dup-confirm-btn" class="btn primary" style="flex: 1;">无视阻力执行</button>
+                     <button id="dup-cancel-btn" class="btn secondary" style="flex: 1;">...</button>
+                     <button id="dup-confirm-btn" class="btn primary" style="flex: 1;">...</button>
                  </div>
              </div>
         </div>

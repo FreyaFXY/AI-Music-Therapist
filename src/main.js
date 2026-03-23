@@ -69,7 +69,7 @@ let localPlayerReady = false;
 let progressInterval = null;
 let isSeeking = false;
 let playMode = 'loop'; // 'loop', 'sequence'
-let currentLang = 'zh';
+let currentLang = 'en';
 let currentPlayingUri = null;
 let userCountry = 'US'; // 默认为 US，后续从 profile 动态锚定
 let prevPos = 0;
@@ -90,108 +90,165 @@ let rootSearchOffset = 0;
 let rootSearchHasMore = false;
 
 const dict = {
-  zh: {
-    appTitle: "Spotify 记忆胶囊",
-    appDesc: "为您抓取并自动播放最近循环的绝美音乐",
-    loginBtn: "连接到 Spotify",
-    startListen: "开始聆听 (Start)",
-    logout: "退出",
-    rewind: "快退 15秒",
-    forward: "快进 15秒",
-    playlistTitle: "播放队列",
-    searchPlaceholder: "输入名称...",
-    searchBtn: "搜索",
-    add: "加入",
-    noResult: "无结果",
-    emptyQueue: "队列已清空",
-    addMusicPls: "请添加歌曲",
-    modeLoop: "循环播放",
-    modeSeq: "顺序播放",
-    langBtn: "EN",
-    loadMore: "加载更多",
-    uiSearchTitle: "探索音乐补给",
-    optTrack: "找单曲",
-    optAlbum: "找专辑",
-    returnSearch: "← 返回全局检索",
-    emptySearch: "键入关键词以发掘广袤深邃的 Spotify 宇宙",
-    selectAll: "全选",
-    batchAdd: "注入序列",
-    dupTitle: "重叠警告",
-    dupDesc: "有部分轨道序列已在播放池中存在。是否执意要追加重尾部制造回音？",
-    skipDup: "以后不再阻拦我",
-    dupCancel: "挂起",
-    dupConfirm: "无视阻力执行"
-  },
-  en: {
-    appTitle: "Spotify Time Capsule",
-    appDesc: "Fetch and auto-play your recently looped beautiful tracks",
-    loginBtn: "Connect to Spotify",
-    startListen: "Start Listening",
-    logout: "Logout",
-    rewind: "Rewind 15s",
-    forward: "Forward 15s",
-    playlistTitle: "Playback Queue",
-    searchPlaceholder: "Search context...",
-    searchBtn: "Search",
-    add: "Add",
-    noResult: "No results",
-    emptyQueue: "Queue is empty",
-    addMusicPls: "Please add songs",
-    modeLoop: "Loop Mode",
-    modeSeq: "Sequential Mode",
-    langBtn: "中",
-    loadMore: "Load More",
-    uiSearchTitle: "Discover Music",
-    optTrack: "Tracks",
-    optAlbum: "Albums",
-    returnSearch: "← Back to Results",
-    emptySearch: "Type keywords to explore the Spotify universe",
-    selectAll: "Select All",
-    batchAdd: "Inject Queue",
-    dupTitle: "Duplicate Warning",
-    dupDesc: "Some selected tracks are already in your queue. Do you wish to append them anyway?",
-    skipDup: "Do not show this again",
-    dupCancel: "Hold",
-    dupConfirm: "Force Append"
-  }
+    zh: {
+        appTitle: "音乐疗愈",
+        appDesc: "AI驱动的音乐疗愈聊天机器人",
+        loginBtn: "登录 Spotify",
+        startListen: "开始播放",
+        logout: "退出登录",
+        rewind: "后退 15秒",
+        forward: "快进 15秒",
+        prev: "上一首",
+        playPause: "播放/暂停",
+        next: "下一首",
+        theme: "切换配色主题",
+        addMusic: "添加音乐",
+        toggleList: "展开/收起播放列表",
+        playlistTitle: "播放列表",
+        searchPlaceholder: "搜索音乐...",
+        searchBtn: "搜索",
+        removeTrack: "移除旋律",
+        add: "添加",
+        noResult: "未找到任何结果",
+        emptyQueue: "播放列表已清空",
+        addMusicPls: "请添加音乐以开始",
+        userLoading: "正在连接Spotify...",
+        waitingTrack: "正在加载...",
+        waitingArtist: "正在加载...",
+        modeLoop: "循环播放",
+        modeSeq: "顺序播放",
+        langBtn: "English",
+        tracksUnit: " 首歌曲",
+        loadMore: "加载更多",
+        uiSearchTitle: "音乐探索",
+        authError: "Spotify 建立链接失败：请核对 Redirect URI 端口 (5173) 或查阅控制台异常记录。",
+        optTrack: "单曲搜索",
+        optAlbum: "专辑搜索",
+        returnSearch: "← 返回主检索",
+        emptySearch: "输入关键词，搜索单曲或专辑",
+        selectAll: "选择全部",
+        batchAdd: "添加",
+        dupTitle: "重复曲目",
+        dupDesc: "这些曲目已存在于播放列表中，是否继续添加？    ",
+        skipDup: "不再提醒",
+        dupCancel: "取消",
+        dupConfirm: "确认注入",
+        noTracksFound: "未找到任何曲目",
+        parsingTracks: "解析歌曲中...",
+        searchHint: "键入关键词以搜索",
+        searchError: "拦截到异常崩溃："
+    },
+    en: {
+        appTitle: "Music Therapy",
+        appDesc: "AI-Powered Music Therapy Chatbot",
+        loginBtn: "Link to Spotify",
+        startListen: "Start Playing",
+        logout: "Logout",
+        rewind: "Rewind 15s",
+        forward: "Forward 15s",
+        prev: "Previous",
+        playPause: "Play/Pause",
+        next: "Next",
+        theme: "Toggle Spectral Theme",
+        addMusic: "Add Music",
+        toggleList: "Toggle Playlist",
+        playlistTitle: "Playlist",
+        searchPlaceholder: "Search music...",
+        searchBtn: "Search",
+        removeTrack: "Remove Melody",
+        add: "Add",
+        noResult: "No music found",
+        emptyQueue: "Playlist is empty",
+        addMusicPls: "Please add music to start",
+        userLoading: "Connecting to Spotify...",
+        waitingTrack: "Loading...",
+        waitingArtist: "Loading...",
+        modeLoop: "Loop",
+        modeSeq: "Sequence",
+        langBtn: "中文",
+        tracksUnit: " tracks",
+        loadMore: "Explore More",
+        uiSearchTitle: "Music Discovery",
+        authError: "Spotify link establishment failed: Please verify Redirect URI port (5173) or check Console for logs.",
+        optTrack: "Tracks",
+        optAlbum: "Albums",
+        returnSearch: "← Back to Discovery",
+        emptySearch: "Type keywords to search tracks or albums",
+        selectAll: "Select All",
+        batchAdd: "Add",
+        dupTitle: "Sonic Overlap",
+        dupDesc: "These melodies are already in your queue. Would you like to add them regardless?",
+        skipDup: "Don't warn me again",
+        dupCancel: "Keep Original",
+        dupConfirm: "Inject Anyway",
+        noTracksFound: "No sonic resonance captured",
+        parsingTracks: "Parsing sonic tracks...",
+        searchHint: "Type keywords to search",
+        searchError: "Search Error Caught:"
+    }
 };
 
 function updateUI() {
-  const d = dict[currentLang];
-  document.getElementById('ui-title').textContent = d.appTitle;
-  document.getElementById('ui-desc').textContent = d.appDesc;
-  document.getElementById('login-btn').textContent = d.loginBtn;
-  document.getElementById('start-listen-btn').textContent = d.startListen;
-  document.getElementById('logout-btn').textContent = d.logout;
-  document.getElementById('rewind-btn').title = d.rewind;
-  document.getElementById('forward-btn').title = d.forward;
-  document.getElementById('ui-queue-title').textContent = d.playlistTitle;
-  
-  // 新版搜索舱元素双语热切
-  document.getElementById('ui-search-title').textContent = d.uiSearchTitle;
-  document.getElementById('global-search-input').placeholder = d.searchPlaceholder;
-  document.getElementById('global-search-btn').textContent = d.searchBtn;
-  document.querySelector('#global-search-type option[value="track"]').textContent = d.optTrack;
-  document.querySelector('#global-search-type option[value="album"]').textContent = d.optAlbum;
-  document.getElementById('search-breadcrumbs').innerHTML = d.returnSearch;
-  document.getElementById('select-all-cb').nextElementSibling.textContent = d.selectAll;
-  
-  // 重复防御拦截罩双语热切
-  document.getElementById('ui-dup-title').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" style="margin-right:8px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>` + d.dupTitle;
-  document.getElementById('ui-dup-desc').textContent = d.dupDesc;
-  document.getElementById('skip-duplicate-cb').nextElementSibling.textContent = d.skipDup;
-  document.getElementById('dup-cancel-btn').textContent = d.dupCancel;
-  document.getElementById('dup-confirm-btn').textContent = d.dupConfirm;
+    const d = dict[currentLang];
+    document.getElementById('ui-title').textContent = d.appTitle;
+    document.getElementById('ui-desc').textContent = d.appDesc;
+    document.getElementById('login-btn').textContent = d.loginBtn;
+    document.getElementById('start-listen-btn').textContent = d.startListen;
+    document.getElementById('logout-btn').textContent = d.logout;
+    document.getElementById('rewind-btn').title = d.rewind;
+    document.getElementById('forward-btn').title = d.forward;
+    document.getElementById('prev-btn').title = d.prev;
+    document.getElementById('play-pause-btn').title = d.playPause;
+    document.getElementById('next-btn').title = d.next;
+    document.getElementById('play-mode-btn').title = d.modeLoop; // 初始 title，切换逻辑在 updatePlayModeUI
+    document.getElementById('theme-toggle-btn').title = d.theme;
+    document.getElementById('add-track-btn').title = d.addMusic;
+    document.getElementById('toggle-playlist-btn').title = d.toggleList;
 
-  document.getElementById('lang-toggle-btn').textContent = d.langBtn;
-  
-  if (recentTracks.length === 0 && nowPlayingTitle.textContent !== "") {
-      nowPlayingTitle.textContent = d.emptyQueue;
-      nowPlayingArtist.textContent = d.addMusicPls; 
-  }
-  
-  // 如果有多选按钮展现，及时刷新文本
-  updateBatchAddUI();
+    document.getElementById('ui-queue-title').textContent = d.playlistTitle;
+
+    // 新版搜索舱元素双语热切
+    document.getElementById('ui-search-title').textContent = d.uiSearchTitle;
+    document.getElementById('global-search-input').placeholder = d.searchPlaceholder;
+    document.getElementById('global-search-btn').textContent = d.searchBtn;
+    document.querySelector('#global-search-type option[value="track"]').textContent = d.optTrack;
+    document.querySelector('#global-search-type option[value="album"]').textContent = d.optAlbum;
+    document.getElementById('search-breadcrumbs').innerHTML = d.returnSearch;
+    document.getElementById('select-all-cb').nextElementSibling.textContent = d.selectAll;
+
+    // 重复防御拦截罩双语热切
+    document.getElementById('ui-dup-title').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" style="margin-right:8px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>` + d.dupTitle;
+    document.getElementById('ui-dup-desc').textContent = d.dupDesc;
+    document.getElementById('skip-duplicate-cb').nextElementSibling.textContent = d.skipDup;
+    document.getElementById('dup-cancel-btn').textContent = d.dupCancel;
+    document.getElementById('dup-confirm-btn').textContent = d.dupConfirm;
+
+    document.getElementById('lang-toggle-btn').textContent = d.langBtn;
+
+    // 同步刷新播放列表计数器单位
+    if (trackCountBadge) {
+        trackCountBadge.textContent = recentTracks.length + d.tracksUnit;
+    }
+
+    // 搜索舱初始占位
+    if (!lastSearchQuery) {
+        globalSearchResults.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); opacity:0.5;">${d.searchHint}</div>`;
+    }
+
+    // 初始状态翻译（仅在未开始播放时）
+    if (!currentPlayingUri) {
+        document.getElementById('user-name').textContent = d.userLoading;
+        document.getElementById('now-playing-title').textContent = d.waitingTrack;
+        document.getElementById('now-playing-artist').textContent = d.waitingArtist;
+    }
+
+    if (recentTracks.length === 0 && nowPlayingTitle.textContent !== d.waitingTrack) {
+        nowPlayingTitle.textContent = d.emptyQueue;
+        nowPlayingArtist.textContent = d.addMusicPls;
+    }
+
+    // 如果有多选按钮展现，及时刷新文本
+    updateBatchAddUI();
 }
 
 // ============== 搜索巨石舱交互联动初态 ==============
@@ -209,6 +266,7 @@ langToggleBtn.addEventListener('click', () => {
     currentLang = currentLang === 'zh' ? 'en' : 'zh';
     updateUI();
     updatePlayModeUI();
+    renderTrackList(); // 确保播放列表计数器的单位也同步切换
 });
 
 // 绑定登录和登出事件
@@ -248,8 +306,9 @@ function renderUserProfile(profile) {
 
 // 渲染歌曲列表
 function renderTrackList() {
+    const d = dict[currentLang];
     trackListContainer.innerHTML = '';
-    trackCountBadge.textContent = recentTracks.length + ' 首歌';
+    trackCountBadge.textContent = recentTracks.length + d.tracksUnit;
 
     recentTracks.forEach((track, index) => {
         const item = document.createElement('div');
@@ -258,10 +317,10 @@ function renderTrackList() {
         if (track.uri === currentPlayingUri) {
             item.classList.add('playing-active');
         }
-        
+
         const imgUrl = track.album?.images[0]?.url || '';
         const artists = track.artists.map(a => a.name).join(', ');
-        
+
         item.innerHTML = `
             <div class="track-index">${index + 1}</div>
             <img src="${imgUrl}" alt="Cover">
@@ -269,9 +328,9 @@ function renderTrackList() {
                 <strong>${track.name}</strong>
                 <span>${artists}</span>
             </div>
-            <button class="delete-btn" title="移除歌曲">✕</button>
+            <button class="delete-btn" title="${d.removeTrack}">✕</button>
         `;
-        
+
         // 添加 HTML5 原生拖拽重排功能
         item.draggable = true;
         item.addEventListener('dragstart', (e) => {
@@ -301,7 +360,7 @@ function renderTrackList() {
                 const movedTrack = recentTracks.splice(fromIndex, 1)[0];
                 recentTracks.splice(index, 0, movedTrack);
                 renderTrackList(); // 立刻刷新视图
-                
+
                 // 劫持逻辑：如果用户操作物理置换了队列头部（不论是从首位移走还是排到首位），
                 // 且新的首位不再是正在播放的那首歌，我们判定用户的意图是“立刻切第一首歌”
                 if (recentTracks.length > 0 && currentUriBeforeDrop !== recentTracks[0].uri && (index === 0 || fromIndex === 0)) {
@@ -315,14 +374,14 @@ function renderTrackList() {
 
         // 播放某首歌曲
         item.addEventListener('click', async () => {
-             if (getDeviceId()) {
-                 const allUris = recentTracks.map(t => t.uri);
-                 await playTracks(allUris, getDeviceId(), index);
-                 
-                 startListenBtn.classList.add('hidden');
-                 mainControls.classList.remove('hidden');
-                 playingIndicator.classList.remove('hidden');
-             }
+            if (getDeviceId()) {
+                const allUris = recentTracks.map(t => t.uri);
+                await playTracks(allUris, getDeviceId(), index);
+
+                startListenBtn.classList.add('hidden');
+                mainControls.classList.remove('hidden');
+                playingIndicator.classList.remove('hidden');
+            }
         });
 
         // 删除特定歌曲
@@ -332,7 +391,7 @@ function renderTrackList() {
             const deletedUri = recentTracks[index].uri;
             recentTracks.splice(index, 1);
             renderTrackList(); // 重新渲染列表以更新编号
-            
+
             // 立即劫持：如果用户此时删掉的恰好就是正在耳朵里放的这首歌，强制切掉
             const state = await getPlayerState();
             if (state && state.track_window.current_track.uri === deletedUri) {
@@ -359,11 +418,11 @@ async function syncQueueToSpotify() {
     if (!state) return;
     const currentTrackUri = state.track_window.current_track?.uri;
     const uris = recentTracks.map(t => t.uri);
-    
+
     // 获取当前在播歌曲在数组里的精准座次，防重复干扰
     const activeIndex = recentTracks.findIndex(t => t.uri === currentTrackUri);
     const offsetParam = activeIndex >= 0 ? activeIndex : currentTrackUri;
-    
+
     await playTracks(uris, getDeviceId(), offsetParam, state.position);
 }
 
@@ -397,7 +456,7 @@ function updateProgressBarUI(position, duration) {
     progressTotal.textContent = formatTime(duration);
     progressBar.max = duration;
     progressBar.value = position;
-    
+
     // 动态渲染进度条填充颜色
     const percent = duration > 0 ? (position / duration) * 100 : 0;
     progressBar.style.background = `linear-gradient(to right, var(--text-primary) ${percent}%, var(--slider-bg) ${percent}%)`;
@@ -435,7 +494,7 @@ function onPlayerStateChange(state) {
                 if (state.paused && state.position === 0 && prevPos >= Math.max(0, state.duration - 3000)) {
                     recentTracks.splice(0, 1);
                     renderTrackList();
-                    
+
                     if (recentTracks.length === 0) {
                         pauseTrack();
                         nowPlayingTitle.textContent = dict[currentLang].emptyQueue;
@@ -443,7 +502,7 @@ function onPlayerStateChange(state) {
                         nowPlayingImg.style.display = 'none';
                         playingIndicator.classList.add('hidden');
                         playPauseBtn.innerHTML = playIconSVG;
-                        
+
                         prevPos = 0;
                         currentPlayingUri = null;
                         return; // 已经空了，不再往下处理
@@ -459,7 +518,7 @@ function onPlayerStateChange(state) {
             nowPlayingImg.src = currentTrack.album.images[0].url;
             nowPlayingImg.style.display = 'block';
         }
-        
+
         // 发现系统切歌则打入高亮重新渲染
         if (currentPlayingUri !== currentTrack.uri) {
             currentPlayingUri = currentTrack.uri;
@@ -508,10 +567,10 @@ async function startPlaybackApp(autoPlay = false) {
         await initSpotifyPlayer(async (deviceId) => {
             localPlayerReady = true;
             console.log("Player SDK 已就绪, Device ID:", deviceId);
-            
+
             // 下发初始播放模式策略
             await applyPlayModeToSpotify();
-            
+
             if (recentTracks.length > 0) {
                 if (autoPlay) {
                     // 全自动静默播放！无需用户再次点击！
@@ -560,7 +619,7 @@ function updateBatchAddUI() {
     } else {
         batchAddContainer.classList.add('hidden');
     }
-    
+
     // 同步刷新“全选”框状态
     const allCbs = globalSearchResults.querySelectorAll('.track-select-cb');
     if (allCbs.length > 0) {
@@ -574,7 +633,7 @@ function updateBatchAddUI() {
 selectAllCb.addEventListener('change', () => {
     const isChecked = selectAllCb.checked;
     const allCbs = globalSearchResults.querySelectorAll('.track-select-cb');
-    
+
     allCbs.forEach(cb => {
         cb.checked = isChecked;
         const uri = cb.value;
@@ -593,32 +652,32 @@ selectAllCb.addEventListener('change', () => {
 async function executeGlobalSearch() {
     const q = globalSearchInput.value.trim();
     if (!q) return;
-    
+
     globalSearchBtn.textContent = '...';
     try {
         const type = globalSearchType.value;
-        
+
         // 记录状态以便分页
         lastSearchQuery = q;
         lastSearchType = type;
         currentSearchOffset = 0;
-        
+
         // 同步存入根层，以备下探后返回
         rootSearchQuery = q;
         rootSearchType = type;
         rootSearchOffset = 0;
-        
+
         const data = await searchSpotify(q, type, userCountry, currentSearchOffset);
-        
+
         globalSearchResults.innerHTML = '';
         currentSearchLevel = 0;
         searchBreadcrumbs.classList.add('hidden');
         clearBatchSelection();
-        
+
         if (!data || data.error) {
             throw new Error(data?.error?.message || "底层连接断路，无数据回流");
         }
-        
+
         if (type === 'track') {
             cachedRootData = data?.tracks?.items || [];
             rootSearchHasMore = !!data?.tracks?.next;
@@ -628,9 +687,9 @@ async function executeGlobalSearch() {
             rootSearchHasMore = !!data?.albums?.next;
             renderSearchAlbums(cachedRootData, false, rootSearchHasMore);
         }
-    } catch(err) {
+    } catch (err) {
         console.error(err);
-        globalSearchResults.innerHTML = `<div style="color: #ff5252; padding: 20px; font-weight: bold; text-align: center;">拦截到异常崩溃：<br><span style="font-size:12px; font-weight:normal; opacity:0.8;">${err.message || String(err)}</span></div>`;
+        globalSearchResults.innerHTML = `<div style="color: #ff5252; padding: 20px; font-weight: bold; text-align: center;">${dict[currentLang].searchError}<br><span style="font-size:12px; font-weight:normal; opacity:0.8;">${err.message || String(err)}</span></div>`;
     } finally {
         globalSearchBtn.textContent = dict[currentLang].searchBtn;
     }
@@ -650,7 +709,7 @@ function addLoadMoreButton() {
     btn.style.fontWeight = 'bold';
     btn.style.cursor = 'pointer';
     btn.textContent = dict[currentLang].loadMore;
-    
+
     btn.addEventListener('click', loadMoreSearch);
     globalSearchResults.appendChild(btn);
 }
@@ -658,14 +717,14 @@ function addLoadMoreButton() {
 async function loadMoreSearch() {
     const btn = document.getElementById('load-more-btn');
     if (!btn) return;
-    
+
     btn.textContent = '...';
     btn.disabled = true;
-    
+
     try {
         currentSearchOffset += 10;
         const data = await searchSpotify(lastSearchQuery, lastSearchType, userCountry, currentSearchOffset);
-        
+
         let newItems = [];
         let hasMore = false;
         if (lastSearchType === 'track') {
@@ -677,7 +736,7 @@ async function loadMoreSearch() {
             hasMore = !!data.albums?.next;
             renderSearchAlbums(newItems, true, hasMore);
         }
-        
+
         // 如果是在根层加载更多，同步更新缓存及状态以便返回时内容完整
         if (currentSearchLevel === 0) {
             cachedRootData = [...cachedRootData, ...newItems];
@@ -701,12 +760,12 @@ searchBreadcrumbs.addEventListener('click', () => {
     currentSearchLevel = 0;
     searchBreadcrumbs.classList.add('hidden');
     clearBatchSelection();
-    
+
     // 恢复根层搜索状态
     lastSearchQuery = rootSearchQuery;
     lastSearchType = rootSearchType;
     currentSearchOffset = rootSearchOffset;
-    
+
     const rootType = globalSearchType.value;
     renderSearchAlbums(cachedRootData, false, rootSearchHasMore);
 });
@@ -719,30 +778,30 @@ function renderSearchTracks(tracks, append = false, hasMore = false) {
         searchResultMap.clear();
         clearBatchSelection();
     }
-    
+
     const oldBtn = document.getElementById('load-more-btn');
     if (oldBtn) oldBtn.remove();
 
     if (!append && tracks.length === 0) {
-        globalSearchResults.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); opacity:0.5;">未捕捉到任何轨外音源</div>`;
+        globalSearchResults.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); opacity:0.5;">${dict[currentLang].noTracksFound}</div>`;
         updateBatchAddUI();
         return;
     }
-    
-    tracks.forEach(track => {
-         searchResultMap.set(track.uri, track);
-         if (renderedSearchUris.has(track.uri)) return;
-         renderedSearchUris.add(track.uri);
 
-         const div = document.createElement('div');
-         div.className = 'track-item';
-         div.style.cursor = 'pointer';
-         const imgUrl = track.album?.images?.[0]?.url || '';
-         const artists = track.artists.map(a => a.name).join(', ');
-         
-         const isSelected = selectedTracksToInject.has(track.uri);
-         
-         div.innerHTML = `
+    tracks.forEach(track => {
+        searchResultMap.set(track.uri, track);
+        if (renderedSearchUris.has(track.uri)) return;
+        renderedSearchUris.add(track.uri);
+
+        const div = document.createElement('div');
+        div.className = 'track-item';
+        div.style.cursor = 'pointer';
+        const imgUrl = track.album?.images?.[0]?.url || '';
+        const artists = track.artists.map(a => a.name).join(', ');
+
+        const isSelected = selectedTracksToInject.has(track.uri);
+
+        div.innerHTML = `
              <input type="checkbox" class="track-select-cb" value="${track.uri}" ${isSelected ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer;" onclick="event.stopPropagation();">
              <img src="${imgUrl}" style="width:44px; height:44px; border-radius:6px; object-fit:cover; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
              <div class="track-item-info">
@@ -750,23 +809,23 @@ function renderSearchTracks(tracks, append = false, hasMore = false) {
                  <span>${artists}</span>
              </div>
          `;
-         
-         const cb = div.querySelector('.track-select-cb');
-         div.addEventListener('click', () => {
-             cb.checked = !cb.checked;
-             cb.dispatchEvent(new Event('change'));
-         });
-         
-         cb.addEventListener('change', () => {
-             if (cb.checked) {
-                 selectedTracksToInject.set(track.uri, track);
-             } else {
-                 selectedTracksToInject.delete(track.uri);
-             }
-             updateBatchAddUI();
-         });
-         
-         globalSearchResults.appendChild(div);
+
+        const cb = div.querySelector('.track-select-cb');
+        div.addEventListener('click', () => {
+            cb.checked = !cb.checked;
+            cb.dispatchEvent(new Event('change'));
+        });
+
+        cb.addEventListener('change', () => {
+            if (cb.checked) {
+                selectedTracksToInject.set(track.uri, track);
+            } else {
+                selectedTracksToInject.delete(track.uri);
+            }
+            updateBatchAddUI();
+        });
+
+        globalSearchResults.appendChild(div);
     });
 
     if (hasMore) {
@@ -784,39 +843,39 @@ function renderSearchAlbums(albums, append = false, hasMore = false) {
         globalSearchResults.innerHTML = '';
         renderedSearchUris.clear();
     }
-    
+
     const oldBtn = document.getElementById('load-more-btn');
     if (oldBtn) oldBtn.remove();
-    
-    if (!append && albums.length === 0) return;
-    
-    albums.forEach(album => {
-         if (renderedSearchUris.has(album.uri)) return;
-         renderedSearchUris.add(album.uri);
 
-         const div = document.createElement('div');
-         div.className = 'track-item';
-         div.style.cursor = 'pointer';
-         const imgUrl = album.images?.[0]?.url || '';
-         
-         div.innerHTML = `
+    if (!append && albums.length === 0) return;
+
+    albums.forEach(album => {
+        if (renderedSearchUris.has(album.uri)) return;
+        renderedSearchUris.add(album.uri);
+
+        const div = document.createElement('div');
+        div.className = 'track-item';
+        div.style.cursor = 'pointer';
+        const imgUrl = album.images?.[0]?.url || '';
+
+        div.innerHTML = `
              <img src="${imgUrl}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;">
              <div class="track-item-info">
                  <strong>${album.name}</strong>
-                 <span>${album.artists.map(a=>a.name).join(', ')} • ${album.release_date?.substring(0,4)||'N/A'}</span>
+                 <span>${album.artists.map(a => a.name).join(', ')} • ${album.release_date?.substring(0, 4) || 'N/A'}</span>
              </div>
              <span style="color:var(--text-secondary); opacity:0.6; font-size:18px;">&rarr;</span>
          `;
-         
-         div.addEventListener('click', async () => {
-              globalSearchResults.innerHTML = '<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--accent);">解析轨道中...</div>';
-              searchBreadcrumbs.classList.remove('hidden');
-              currentSearchLevel = 1;
-              
-              const tracks = await getAlbumTracks(album.id);
-              renderSearchTracks(tracks);
-         });
-         globalSearchResults.appendChild(div);
+
+        div.addEventListener('click', async () => {
+            globalSearchResults.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--accent);">${dict[currentLang].parsingTracks}</div>`;
+            searchBreadcrumbs.classList.remove('hidden');
+            currentSearchLevel = 1;
+
+            const tracks = await getAlbumTracks(album.id);
+            renderSearchTracks(tracks);
+        });
+        globalSearchResults.appendChild(div);
     });
 
     if (hasMore) {
@@ -827,11 +886,11 @@ function renderSearchAlbums(albums, append = false, hasMore = false) {
 // 批量入队验证枢纽 
 batchAddBtn.addEventListener('click', () => {
     if (selectedTracksToInject.size === 0) return;
-    
+
     const trackArr = Array.from(selectedTracksToInject.values());
     const skipWarning = localStorage.getItem('spotify_skip_duplicate_warn') === 'true';
     const hasDup = trackArr.some(track => recentTracks.some(t => t.uri === track.uri));
-    
+
     if (hasDup && !skipWarning) {
         duplicateModal.classList.remove('hidden');
     } else {
@@ -844,8 +903,8 @@ function finalizeBatchAdd(trackArr) {
     // 原位合并至当前播放列表尾部
     trackArr.forEach(t => recentTracks.push(t));
     renderTrackList();
-    syncQueueToSpotify(); 
-    
+    syncQueueToSpotify();
+
     // 关闭检索台，安全退回听歌场域
     appPanel.classList.remove('search-active');
     clearBatchSelection();
@@ -875,7 +934,7 @@ const modeSeqSvg = `<path d="M4 6h16M4 12h16M4 18h11"></path><polyline points="1
 async function applyPlayModeToSpotify() {
     if (!localPlayerReady || !getDeviceId()) return;
     try {
-        await setShuffleMode('false', getDeviceId()); 
+        await setShuffleMode('false', getDeviceId());
         if (playMode === 'loop') {
             await setRepeatMode('context', getDeviceId());
         } else if (playMode === 'sequence') {
@@ -901,7 +960,7 @@ function updatePlayModeUI() {
 playModeBtn.addEventListener('click', async () => {
     if (playMode === 'loop') playMode = 'sequence';
     else playMode = 'loop';
-    
+
     updatePlayModeUI();
     await applyPlayModeToSpotify();
 });
@@ -966,7 +1025,7 @@ async function init() {
         if (success) {
             await startPlaybackApp(false);
         } else {
-            alert("Spotify 登录回调失败：请检查 Redirect URI 是否匹配 (5173) 或 Console 报错情况。");
+            alert(dict[currentLang].authError);
             showLoginView();
         }
         return;
@@ -986,7 +1045,7 @@ async function init() {
     const token = getAccessToken();
     if (token) {
         // 由于是老页面硬刷新进入，没有用户手势，必须由用户主动作一次点击交互才能解锁声音
-        await startPlaybackApp(false); 
+        await startPlaybackApp(false);
     } else {
         showLoginView();
     }
@@ -996,7 +1055,7 @@ async function init() {
 progressBar.addEventListener('input', () => {
     isSeeking = true;
     progressCurrent.textContent = formatTime(progressBar.value);
-    
+
     // 拖动时也保持颜色动态变化
     const percent = progressBar.max > 0 ? (progressBar.value / progressBar.max) * 100 : 0;
     progressBar.style.background = `linear-gradient(to right, var(--text-primary) ${percent}%, var(--slider-bg) ${percent}%)`;
@@ -1004,7 +1063,7 @@ progressBar.addEventListener('input', () => {
 
 progressBar.addEventListener('change', async () => {
     const newPosition = parseInt(progressBar.value, 10);
-    
+
     // 极简拦截：如果用户是在顺序模式只有一首歌时，手动把条拽到了尽头，强制销毁拦截重播
     if (playMode === 'sequence' && recentTracks.length === 1 && newPosition >= progressBar.max - 2000) {
         recentTracks.splice(0, 1);
@@ -1019,7 +1078,7 @@ progressBar.addEventListener('change', async () => {
         isSeeking = false;
         return;
     }
-    
+
     await seekTo(newPosition);
     isSeeking = false;
 });
@@ -1029,7 +1088,7 @@ startListenBtn.addEventListener('click', async () => {
     if (!localPlayerReady || recentTracks.length === 0) return;
     const uris = recentTracks.map(t => t.uri);
     await playTracks(uris, getDeviceId());
-    
+
     startListenBtn.classList.add('hidden');
     mainControls.classList.remove('hidden');
 });
