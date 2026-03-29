@@ -23,7 +23,7 @@ async function fetchWebApi(endpoint, method, body) {
     return null;
   }
 
-  // 稳健型响应解析器：处理 204 无内容或非 JSON 响应
+  // 响应解析器：处理 204 无内容或非 JSON 响应
   if (res.status === 204) return null;
 
   const text = await res.text();
@@ -38,7 +38,7 @@ async function fetchWebApi(endpoint, method, body) {
 }
 
 /**
- * 拉取用户最近听过的歌
+ * 获取用户最近播放的曲目
  */
 export async function getRecentlyPlayed(limit = 10) {
   const data = await fetchWebApi(`/me/player/recently-played?limit=${limit}`, 'GET');
@@ -71,7 +71,7 @@ export async function playTracks(uris, deviceId = null, offset = null, positionM
 }
 
 /**
- * 泛泛搜索音源曲库
+ * 在 Spotify 音乐库中搜索单曲或专辑
  */
 export async function searchSpotify(query, type = 'track', market = 'US', offset = 0) {
   const q = encodeURIComponent(query);

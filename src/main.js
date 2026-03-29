@@ -120,7 +120,7 @@ const dict = {
         langBtn: "English",
         tracksUnit: " 首歌曲",
         loadMore: "加载更多",
-        uiSearchTitle: "音乐探索",
+        uiSearchTitle: "搜索音乐",
         authError: "Spotify 建立链接失败：请核对 Redirect URI 端口 (5173) 或查阅控制台异常记录。",
         optTrack: "单曲搜索",
         optAlbum: "专辑搜索",
@@ -132,7 +132,7 @@ const dict = {
         dupDesc: "这些曲目已存在于播放列表中，是否继续添加？    ",
         skipDup: "不再提醒",
         dupCancel: "取消",
-        dupConfirm: "确认注入",
+        dupConfirm: "确认添加",
         noTracksFound: "未找到任何曲目",
         parsingTracks: "解析歌曲中...",
         searchHint: "键入关键词以搜索",
@@ -168,7 +168,7 @@ const dict = {
         langBtn: "中文",
         tracksUnit: " tracks",
         loadMore: "Explore More",
-        uiSearchTitle: "Music Discovery",
+        uiSearchTitle: "Search Music",
         authError: "Spotify link establishment failed: Please verify Redirect URI port (5173) or check Console for logs.",
         optTrack: "Tracks",
         optAlbum: "Albums",
@@ -176,13 +176,13 @@ const dict = {
         emptySearch: "Type keywords to search tracks or albums",
         selectAll: "Select All",
         batchAdd: "Add",
-        dupTitle: "Sonic Overlap",
-        dupDesc: "These melodies are already in your queue. Would you like to add them regardless?",
+        dupTitle: "Duplicate Tracks",
+        dupDesc: "These tracks are already in your queue. Would you like to add them anyway?",
         skipDup: "Don't warn me again",
         dupCancel: "Keep Original",
-        dupConfirm: "Inject Anyway",
-        noTracksFound: "No sonic resonance captured",
-        parsingTracks: "Parsing sonic tracks...",
+        dupConfirm: "Confirm Add",
+        noTracksFound: "No tracks found",
+        parsingTracks: "Loading tracks...",
         searchHint: "Type keywords to search",
         searchError: "Search Error Caught:"
     }
@@ -251,7 +251,7 @@ function updateUI() {
     updateBatchAddUI();
 }
 
-// ============== 搜索巨石舱交互联动初态 ==============
+// 搜索面板交互初始化
 addTrackBtn.addEventListener('click', () => {
     appPanel.classList.add('search-active');
 });
@@ -410,8 +410,8 @@ function renderTrackList() {
     });
 }
 
-// === 核心：深度接管服务端队列上下文算法 ===
-// 使用本地列表覆盖 Spotify 当前所有上下文，并在接缝处利用 offset 和 positionMs 实现无感“偷天换日”
+// 本地列表与 Spotify 播放队列同步算法
+// 在本地控制播放列表的同时，利用 offset 和 positionMs 保持云端与本地播放顺序的同步
 async function syncQueueToSpotify() {
     if (!localPlayerReady || recentTracks.length === 0) return;
     const state = await getPlayerState();
@@ -468,7 +468,7 @@ function onPlayerStateChange(state) {
 
     const currentTrack = state.track_window.current_track;
     if (currentTrack) {
-        // 核心静默黑名单机制：检查将播放的歌曲是否还活在被我们的列表里
+        // 同步检测机制：验证即将播放的歌曲是否仍在本地播放列表中
         const stillInList = recentTracks.some(t => t.uri === currentTrack.uri);
         if (!stillInList) {
             if (recentTracks.length === 0) {
@@ -478,19 +478,19 @@ function onPlayerStateChange(state) {
                 nowPlayingImg.style.display = 'none';
                 return;
             } else {
-                nextTrack(); // 只要在黑名单（被踢出列表），无情直接切掉
-                return;      // 并拦截后续所有 UI 更新事件，假装它不存在
+                nextTrack(); // 如果已从本地列表移除，则跳过该歌曲
+                return;      // 拦截后续 UI 更新事件
             }
         }
 
-        // 仅在顺序模式开启出列销毁：这首歌既然播放过，便应剔除
+        // 顺序播放模式：歌曲播放完毕后从本地列表移除
         if (playMode === 'sequence') {
             const currentIndex = recentTracks.findIndex(t => t.uri === currentTrack.uri);
             if (currentIndex > 0) {
                 recentTracks.splice(0, currentIndex);
                 renderTrackList();
             } else if (currentIndex === 0) {
-                // 极简判定：如果在距离尾部不到3秒内变为进度0并暂停，即认定为正常结束
+                // 结束判定：如果在距离结尾 3 秒内进度变为 0 且状态为暂停，认定为播放完成
                 if (state.paused && state.position === 0 && prevPos >= Math.max(0, state.duration - 3000)) {
                     recentTracks.splice(0, 1);
                     renderTrackList();
@@ -573,7 +573,7 @@ async function startPlaybackApp(autoPlay = false) {
 
             if (recentTracks.length > 0) {
                 if (autoPlay) {
-                    // 全自动静默播放！无需用户再次点击！
+                    // 尝试自动播放
                     const uris = recentTracks.map(t => t.uri);
                     console.log('Attempting autoplay without gesture restriction...');
                     playTracks(uris, deviceId).then(() => {
@@ -603,7 +603,7 @@ togglePlaylistBtn.addEventListener('click', () => {
     togglePlaylistBtn.classList.toggle('active');
 });
 
-// ==== 高级探索舱与防重队列注入技术栈 ====
+// 搜索与添加曲目逻辑
 
 function clearBatchSelection() {
     selectedTracksToInject.clear();
@@ -629,7 +629,7 @@ function updateBatchAddUI() {
     }
 }
 
-// 核心全选接驳
+// 全选状态同步
 selectAllCb.addEventListener('change', () => {
     const isChecked = selectAllCb.checked;
     const allCbs = globalSearchResults.querySelectorAll('.track-select-cb');
@@ -834,10 +834,10 @@ function renderSearchTracks(tracks, append = false, hasMore = false) {
     updateBatchAddUI();
 }
 
-// 歌手下探渲染阵列
+// 渲染嵌套搜索结果
 
 
-// 专辑下探渲染阵列
+// 渲染专辑列表
 function renderSearchAlbums(albums, append = false, hasMore = false) {
     if (!append) {
         globalSearchResults.innerHTML = '';
@@ -883,7 +883,7 @@ function renderSearchAlbums(albums, append = false, hasMore = false) {
     }
 }
 
-// 批量入队验证枢纽 
+// 批量添加验证逻辑 
 batchAddBtn.addEventListener('click', () => {
     if (selectedTracksToInject.size === 0) return;
 
@@ -898,7 +898,7 @@ batchAddBtn.addEventListener('click', () => {
     }
 });
 
-// 验证放行接口
+// 确认并执行批量添加曲目
 function finalizeBatchAdd(trackArr) {
     // 原位合并至当前播放列表尾部
     trackArr.forEach(t => recentTracks.push(t));
@@ -1095,7 +1095,7 @@ startListenBtn.addEventListener('click', async () => {
 
 prevBtn.addEventListener('click', prevTrack);
 nextBtn.addEventListener('click', async () => {
-    // 保护逻辑：如果是在顺序模式且只剩最后一首歌，点下一首直接按“阅后即焚”销毁处理
+    // 顺序播放模式：如果是最后一首歌，点击下一首时直接从列表移除
     if (playMode === 'sequence' && recentTracks.length === 1) {
         recentTracks.splice(0, 1);
         renderTrackList();

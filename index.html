@@ -139,7 +139,7 @@
                 </button>
               </div>
 
-              <!-- 开始聆听按钮绝对居中覆盖 -->
+              <!-- 开始播放按钮居中显示 -->
               <button id="start-listen-btn" class="btn primary pulse hidden"
                 style="position: absolute; z-index: 10; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 30px; font-size: 16px; width: 200px;">开始聆听
                 (Start)</button>
@@ -158,7 +158,7 @@
             </div>
           </div>
 
-          <!-- 移除了狭窄的搜索面板，全面升级为全局大尺寸探索舱 -->
+          <!-- 此处包含搜索列表 -->
 
           <div class="track-list" id="track-list">
             <!-- 歌曲列表动态渲染在这里 -->
@@ -167,7 +167,7 @@
 
       </div>
 
-      <!-- 全新：全尺寸独立探索搜索舱 (右侧常驻待命，左滑切入) -->
+      <!-- 独立搜索视图 -->
       <div id="search-view"
         style="position: absolute; top: 0; left: 100%; width: 100%; height: 100%; box-sizing: border-box; background: var(--bg-color); flex-direction: column; padding: 30px; display: flex; transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);">
         <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
@@ -218,7 +218,7 @@
         </div>
       </div>
 
-      <!-- 重复加歌防御拦截面板 -->
+      <!-- 重复添加警告面板 -->
       <div id="duplicate-modal" class="hidden"
         style="position: absolute; inset: 0; z-index: 2000; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px;">
         <div
