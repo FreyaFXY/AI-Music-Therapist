@@ -1185,12 +1185,17 @@ updatePlayModeUI();
 // 核心初始化逻辑
 async function init() {
     // 0. 判断自己是否在弹出窗口内运行（即授权回调被塞回到了弹窗）
-    if (window.opener && window.location.search.includes('code=')) {
+    // 0. 判断自己是否在弹出窗口内运行（即授权回调被塞回到了弹窗）
+    // 无论是成功还是报错，只要是回调进来的，操作完后都必须自我销毁弹窗
+    if (window.opener && (window.location.search.includes('code=') || window.location.search.includes('error='))) {
         const success = await handleRedirectCallback();
         if (success) {
             window.opener.postMessage('spotify-login-success', window.location.origin);
+        } else {
+            // 如果是因为报错返回（如用户点击了拒绝授权），则告知主页面
+            window.opener.postMessage('spotify-login-error', window.location.origin);
         }
-        window.close(); // 授权完毕，自我销毁弹窗
+        window.close(); // 关闭弹窗，让用户回到主页面看结果
         return;
     }
 
@@ -1206,13 +1211,17 @@ async function init() {
         return;
     }
 
-    // 2. 监听来自弹出窗口的成功消息
+    // 2. 监听来自弹出窗口的消息（跨窗口通讯）
     window.addEventListener('message', async (event) => {
         if (event.origin !== window.location.origin) return;
+        
         if (event.data === 'spotify-login-success') {
             console.log("Popup login success! Proceeding to auto-play.");
-            // 因为是从 click login 进来的流程，此时 user gesture 是生效的
             await startPlaybackApp(true);
+        } else if (event.data === 'spotify-login-error') {
+            // 授权失败或用户取消，显示友好提示
+            alert(dict[currentLang].authError);
+            showLoginView();
         }
     });
 

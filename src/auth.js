@@ -105,8 +105,8 @@ export async function handleRedirectCallback() {
     const expiryTime = new Date().getTime() + expiresIn * 1000;
     localStorage.setItem('spotify_token_expiry', expiryTime);
 
-    // 清除地址栏参数，避免刷新时重复提交
-    window.history.replaceState({}, document.title, '/');
+    // 清除地址栏参数，保证留在当前项目子目录下
+    window.history.replaceState({}, document.title, window.location.pathname);
     return true;
   } catch (error) {
     console.error('Error fetching token:', error);
@@ -134,5 +134,7 @@ export function logout() {
   localStorage.removeItem('spotify_token_expiry');
   localStorage.removeItem('spotify_code_verifier');
   localStorage.removeItem('spotify_auth_state');
-  window.location = '/';
+  
+  // 回到当前项目的入口（而非域名根目录）
+  window.location.href = window.location.origin + window.location.pathname;
 }
