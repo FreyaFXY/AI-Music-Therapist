@@ -101,6 +101,35 @@ export async function setRepeatMode(state, deviceId) {
   await fetchWebApi(`/me/player/repeat?state=${state}&device_id=${deviceId}`, 'PUT');
 }
 
+// ==== 新增补充曲目接口 (2026/03) ====
+
+/**
+ * 获取用户最常播放的曲目 (Favorites)
+ */
+export async function getTopTracks(limit = 20) {
+  const data = await fetchWebApi(`/me/top/tracks?limit=${limit}&time_range=medium_term`, 'GET');
+  return data?.items || [];
+}
+
+/**
+ * 获取用户收藏的曲目 (Liked Songs)
+ */
+export async function getLikedTracks(limit = 20) {
+  const data = await fetchWebApi(`/me/tracks?limit=${limit}`, 'GET');
+  if (!data || !data.items) return [];
+  // 返回格式与 track 对象对齐
+  return data.items.map(item => item.track);
+}
+
+/**
+ * 基础搜索接口 (用于彻底兜底)
+ */
+export async function searchTracks(query, limit = 10) {
+  const q = encodeURIComponent(query);
+  const data = await fetchWebApi(`/search?q=${q}&type=track&limit=${limit}`, 'GET');
+  return data?.tracks?.items || [];
+}
+
 export async function setShuffleMode(state, deviceId) {
   await fetchWebApi(`/me/player/shuffle?state=${state}&device_id=${deviceId}`, 'PUT');
 }

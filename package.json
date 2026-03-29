@@ -11,5 +11,8 @@
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^2.2.0",
     "vite": "^8.0.1"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1"
   }
 }

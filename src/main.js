@@ -1,6 +1,7 @@
 import { loginWithSpotify, handleRedirectCallback, getAccessToken, logout } from './auth.js';
-import { getRecentlyPlayed, getUserProfile, playTracks, searchSpotify, getAlbumTracks, setRepeatMode, setShuffleMode } from './api.js';
+import { getRecentlyPlayed, getUserProfile, playTracks, searchSpotify, getAlbumTracks, setRepeatMode, setShuffleMode, getTopTracks, getLikedTracks, searchTracks } from './api.js';
 import { initSpotifyPlayer, togglePlay, nextTrack, prevTrack, pauseTrack, getDeviceId, seekTo, getPlayerState } from './player.js';
+import { getGeminiResponse } from './gemini.js';
 
 // DOM 元素
 const loginView = document.getElementById('login-view');
@@ -24,10 +25,32 @@ const forwardBtn = document.getElementById('forward-btn');
 const startListenBtn = document.getElementById('start-listen-btn');
 const mainControls = document.getElementById('main-controls');
 const togglePlaylistBtn = document.getElementById('toggle-playlist-btn');
+const aiChatBtn = document.getElementById('ai-chat-btn');
+const aiChatView = document.getElementById('ai-chat-view');
+const closeChatBtn = document.getElementById('close-chat-btn');
+const chatInput = document.getElementById('chat-input');
+const chatMessages = document.getElementById('chat-messages');
+const sendChatBtn = document.getElementById('send-chat-btn');
+const chatWelcomeMsg = document.getElementById('chat-welcome-msg');
+
+// 迷你播放器 DOM
+const miniCover = document.getElementById('mini-cover');
+const miniTrackTitle = document.getElementById('mini-track-title');
+const miniTrackArtist = document.getElementById('mini-track-artist');
+const miniPlayPauseBtn = document.getElementById('mini-play-pause-btn');
+const miniPrevBtn = document.getElementById('mini-prev-btn');
+const miniNextBtn = document.getElementById('mini-next-btn');
+const miniProgressBar = document.getElementById('mini-progress-bar');
+const miniTimeCurrent = document.getElementById('mini-time-current');
 
 // 图标预设
 const playIconSVG = `<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>`;
 const pauseIconSVG = `<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>`;
+
+const miniPlayIconSVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>`;
+const miniPauseIconSVG = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>`;
+const robotIconSVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>`;
+let currentUserAvatarUrl = ""; // 全局记录用户头像
 const appPanel = document.getElementById('app');
 
 const trackListContainer = document.getElementById('track-list');
@@ -136,7 +159,11 @@ const dict = {
         noTracksFound: "未找到任何曲目",
         parsingTracks: "解析歌曲中...",
         searchHint: "键入关键词以搜索",
-        searchError: "拦截到异常崩溃："
+        searchError: "拦截到异常崩溃：",
+        aiChatTitle: "AI 音乐助手",
+        aiWelcome: "你好！我是你的 AI 音乐疗愈助手。今天有什么可以帮你的吗？",
+        chatPlaceholder: "输入消息...",
+        send: "发送"
     },
     en: {
         appTitle: "AI Music-therapy Chatbot",
@@ -184,7 +211,11 @@ const dict = {
         noTracksFound: "No tracks found",
         parsingTracks: "Loading tracks...",
         searchHint: "Type keywords to search",
-        searchError: "Search Error Caught:"
+        searchError: "Search Error Caught:",
+        aiChatTitle: "AI Music Assistant",
+        aiWelcome: "Hello! I'm your AI music therapy assistant. How can I help you today?",
+        chatPlaceholder: "Type a message...",
+        send: "Send"
     }
 };
 
@@ -249,6 +280,12 @@ function updateUI() {
 
     // 如果有多选按钮展现，及时刷新文本
     updateBatchAddUI();
+
+    // AI 聊天界面双语热切
+    document.getElementById('ui-chat-title').textContent = d.aiChatTitle;
+    chatWelcomeMsg.textContent = d.aiWelcome;
+    chatInput.placeholder = d.chatPlaceholder;
+    sendChatBtn.textContent = d.send;
 }
 
 // 搜索面板交互初始化
@@ -297,9 +334,12 @@ function renderUserProfile(profile) {
     userNameEl.textContent = profile.display_name;
     if (profile.images && profile.images.length > 0) {
         userAvatarEl.src = profile.images[0].url;
+        currentUserAvatarUrl = profile.images[0].url;
     } else {
         // 如果用户没设置头像，使用默认兜底 SVG
-        userAvatarEl.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a0a0a0'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E";
+        const defaultAvatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a0a0a0'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E";
+        userAvatarEl.src = defaultAvatar;
+        currentUserAvatarUrl = defaultAvatar;
     }
     userAvatarEl.classList.remove('hidden');
 }
@@ -375,6 +415,7 @@ function renderTrackList() {
         // 播放某首歌曲
         item.addEventListener('click', async () => {
             if (getDeviceId()) {
+                hideAiChat(); // 选择歌曲播放时自动隐藏 AI 界面
                 const allUris = recentTracks.map(t => t.uri);
                 await playTracks(allUris, getDeviceId(), index);
 
@@ -460,6 +501,18 @@ function updateProgressBarUI(position, duration) {
     // 动态渲染进度条填充颜色
     const percent = duration > 0 ? (position / duration) * 100 : 0;
     progressBar.style.background = `linear-gradient(to right, var(--text-primary) ${percent}%, var(--slider-bg) ${percent}%)`;
+    
+    // 同步更新迷你进度条
+    if (miniProgressBar) {
+        miniProgressBar.max = duration;
+        miniProgressBar.value = position;
+        miniProgressBar.style.background = `linear-gradient(to right, var(--accent) ${percent}%, var(--slider-bg) ${percent}%)`;
+    }
+    
+    // 同步更新迷你时间显示 (当前时间 / 总时长)
+    if (miniTimeCurrent) {
+        miniTimeCurrent.textContent = `${formatTime(position)} / ${formatTime(duration)}`;
+    }
 }
 
 // 播放状态回调处理
@@ -512,11 +565,16 @@ function onPlayerStateChange(state) {
         }
 
         nowPlayingTitle.textContent = currentTrack.name;
-        // ... (保持不变)
         nowPlayingArtist.textContent = currentTrack.artists.map(a => a.name).join(', ');
+
+        // 同步到迷你栏
+        if (miniTrackTitle) miniTrackTitle.textContent = currentTrack.name;
+        if (miniTrackArtist) miniTrackArtist.textContent = currentTrack.artists.map(a => a.name).join(', ');
+
         if (currentTrack.album.images && currentTrack.album.images.length > 0) {
             nowPlayingImg.src = currentTrack.album.images[0].url;
             nowPlayingImg.style.display = 'block';
+            if (miniCover) miniCover.src = currentTrack.album.images[0].url;
         }
 
         // 发现系统切歌则打入高亮重新渲染
@@ -532,10 +590,12 @@ function onPlayerStateChange(state) {
     if (state.paused) {
         playingIndicator.classList.add('hidden');
         playPauseBtn.innerHTML = playIconSVG;
+        if (miniPlayPauseBtn) miniPlayPauseBtn.innerHTML = miniPlayIconSVG;
         stopProgressPoll();
     } else {
         playingIndicator.classList.remove('hidden');
         playPauseBtn.innerHTML = pauseIconSVG;
+        if (miniPlayPauseBtn) miniPlayPauseBtn.innerHTML = miniPauseIconSVG;
         startProgressPoll();
     }
 }
@@ -544,18 +604,43 @@ async function startPlaybackApp(autoPlay = false) {
     showPlayerView();
 
     try {
-        const [profile, tracks] = await Promise.all([
+        const [profile, initialRecent] = await Promise.all([
             getUserProfile(),
             getRecentlyPlayed(10)
         ]);
 
-        recentTracks = tracks;
         if (profile && profile.country) userCountry = profile.country;
         renderUserProfile(profile);
+
+        // --- 多级兜底获取逻辑，确保满 10 首 ---
+        const tracksMap = new Map();
+        
+        // 1. 最近播放
+        initialRecent.forEach(t => tracksMap.set(t.uri, t));
+
+        // 2. 如果不足 10，尝试获取 Personal Top Tracks
+        if (tracksMap.size < 10) {
+            const top = await getTopTracks(20);
+            top.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
+        }
+
+        // 3. 如果仍不足 10，尝试获取 Liked Songs
+        if (tracksMap.size < 10) {
+            const liked = await getLikedTracks(20);
+            liked.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
+        }
+
+        // 4. 彻底兜底：由于是音乐疗愈应用，搜索特定的治愈系关键词
+        if (tracksMap.size < 10) {
+            const fallback = await searchTracks("Healing Zen Music", 10);
+            fallback.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
+        }
+
+        recentTracks = Array.from(tracksMap.values()).slice(0, 10);
         renderTrackList(); // 基于内部变量渲染
 
-        if (tracks.length > 0) {
-            const firstTrack = tracks[0];
+        if (recentTracks.length > 0) {
+            const firstTrack = recentTracks[0];
             nowPlayingTitle.textContent = firstTrack.name;
             nowPlayingArtist.textContent = firstTrack.artists.map(a => a.name).join(', ');
             if (firstTrack.album.images[0]) {
@@ -601,6 +686,96 @@ async function startPlaybackApp(autoPlay = false) {
 togglePlaylistBtn.addEventListener('click', () => {
     appPanel.classList.toggle('show-playlist');
     togglePlaylistBtn.classList.toggle('active');
+});
+
+function hideAiChat() {
+    aiChatView.classList.add('hidden');
+    appPanel.classList.remove('ai-active');
+    playerView.style.opacity = '1';
+    playerView.style.pointerEvents = 'auto';
+}
+
+// AI 聊天界面交互
+aiChatBtn.addEventListener('click', () => {
+    // 互斥逻辑：展开 AI 时关闭播放列表
+    appPanel.classList.remove('show-playlist');
+    togglePlaylistBtn.classList.remove('active');
+
+    aiChatView.classList.remove('hidden');
+    appPanel.classList.add('ai-active'); // 扩展面板到 850px
+    playerView.style.opacity = '0';
+    playerView.style.pointerEvents = 'none';
+    chatInput.focus();
+});
+
+closeChatBtn.addEventListener('click', () => {
+    hideAiChat();
+});
+
+function addChatMessage(text, isUser = false) {
+    const row = document.createElement('div');
+    row.className = `chat-row ${isUser ? 'user' : 'ai'}`;
+
+    // 创建头像
+    const avatar = document.createElement('div');
+    avatar.className = 'chat-avatar';
+    if (isUser) {
+        avatar.innerHTML = `<img src="${currentUserAvatarUrl}" style="width:100%; height:100%; object-fit:cover;">`;
+    } else {
+        avatar.innerHTML = robotIconSVG;
+    }
+
+    // 创建气泡
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble ${isUser ? 'user' : 'ai'}`;
+    bubble.textContent = text;
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    chatMessages.appendChild(row);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+const handleChatSend = async () => {
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    addChatMessage(text, true);
+    chatInput.value = '';
+
+    // 添加正在思考的状态 (适配新行架构)
+    const thinkingId = 'thinking-' + Date.now();
+    const thinkingRow = document.createElement('div');
+    thinkingRow.id = thinkingId;
+    thinkingRow.className = 'chat-row ai';
+    
+    thinkingRow.innerHTML = `
+        <div class="chat-avatar">${robotIconSVG}</div>
+        <div class="chat-bubble ai">${currentLang === 'zh' ? '正在思考...' : 'Thinking...'}</div>
+    `;
+    
+    chatMessages.appendChild(thinkingRow);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // 获取当前播放上下文
+    const context = currentPlayingUri ? `${nowPlayingTitle.textContent} - ${nowPlayingArtist.textContent}` : "";
+
+    try {
+        const response = await getGeminiResponse(text, context, currentLang);
+        const indicator = document.getElementById(thinkingId);
+        if (indicator) indicator.remove();
+        addChatMessage(response, false);
+    } catch (err) {
+        console.error("AI Response error:", err);
+        const indicator = document.getElementById(thinkingId);
+        if (indicator) indicator.remove();
+        addChatMessage(currentLang === 'zh' ? "抱歉，出错了。" : "Sorry, something went wrong.", false);
+    }
+};
+
+sendChatBtn.addEventListener('click', handleChatSend);
+chatInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') handleChatSend();
 });
 
 // 搜索与添加曲目逻辑
@@ -1086,6 +1261,7 @@ progressBar.addEventListener('change', async () => {
 // 手动控制按钮事件
 startListenBtn.addEventListener('click', async () => {
     if (!localPlayerReady || recentTracks.length === 0) return;
+    hideAiChat(); // 点击开始播放时隐藏 AI 界面
     const uris = recentTracks.map(t => t.uri);
     await playTracks(uris, getDeviceId());
 
@@ -1111,6 +1287,27 @@ nextBtn.addEventListener('click', async () => {
     }
 });
 playPauseBtn.addEventListener('click', togglePlay);
+
+// 迷你播放器事件绑定
+if (miniPlayPauseBtn) miniPlayPauseBtn.addEventListener('click', togglePlay);
+if (miniPrevBtn) miniPrevBtn.addEventListener('click', prevTrack);
+if (miniNextBtn) miniNextBtn.addEventListener('click', nextTrack);
+
+if (miniProgressBar) {
+    miniProgressBar.addEventListener('input', (e) => {
+        isSeeking = true;
+        const seekPos = parseInt(e.target.value);
+        const percent = (seekPos / miniProgressBar.max) * 100;
+        miniProgressBar.style.background = `linear-gradient(to right, var(--accent) ${percent}%, var(--slider-bg) ${percent}%)`;
+        seekTo(seekPos);
+    });
+
+    miniProgressBar.addEventListener('change', () => {
+        isSeeking = false;
+    });
+}
+
+if (miniCover) miniCover.addEventListener('click', hideAiChat);
 
 // 快进快退15秒功能
 rewindBtn.addEventListener('click', async () => {

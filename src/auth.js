@@ -36,7 +36,7 @@ export async function loginWithSpotify() {
   localStorage.setItem('spotify_code_verifier', codeVerifier);
   localStorage.setItem('spotify_auth_state', state);
 
-  const scope = 'user-read-recently-played streaming user-read-email user-read-private user-modify-playback-state';
+  const scope = 'user-read-recently-played streaming user-read-email user-read-private user-modify-playback-state user-top-read user-library-read';
 
   const args = new URLSearchParams({
     response_type: 'code',
