@@ -45,7 +45,8 @@ export async function loginWithSpotify() {
     redirect_uri: config.redirectUri,
     state: state,
     code_challenge_method: 'S256',
-    code_challenge: codeChallenge
+    code_challenge: codeChallenge,
+    show_dialog: 'true'
   });
 
   const width = 450, height = 730;
