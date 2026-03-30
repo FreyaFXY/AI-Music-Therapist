@@ -22,6 +22,7 @@ jobs:
         env:
           # 将 GitHub Secrets 中的 Key 注入到环境变量中
           VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
+          VITE_QWEN_API_KEY: ${{ secrets.VITE_QWEN_API_KEY }}
 
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4

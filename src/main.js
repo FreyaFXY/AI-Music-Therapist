@@ -2,6 +2,12 @@ import { loginWithSpotify, handleRedirectCallback, getAccessToken, logout } from
 import { getRecentlyPlayed, getUserProfile, playTracks, searchSpotify, getAlbumTracks, setRepeatMode, setShuffleMode, getTopTracks, getLikedTracks, searchTracks } from './api.js';
 import { initSpotifyPlayer, togglePlay, nextTrack, prevTrack, pauseTrack, getDeviceId, seekTo, getPlayerState } from './player.js';
 import { getGeminiResponse } from './gemini.js';
+import {
+    getQwenRecommendationQueries,
+    finalizeQwenRecommendation,
+    getQwenSimpleResponse,
+    clearQwenHistory
+} from './qwen.js';
 
 // DOM 元素
 const loginView = document.getElementById('login-view');
@@ -310,6 +316,7 @@ langToggleBtn.addEventListener('click', () => {
 loginBtn.addEventListener('click', loginWithSpotify);
 logoutBtn.addEventListener('click', () => {
     logout();
+    clearQwenHistory(); // 登出时同步清空 AI 会话历史
     showLoginView();
 });
 
@@ -353,7 +360,7 @@ function renderTrackList() {
     recentTracks.forEach((track, index) => {
         const item = document.createElement('div');
         item.className = 'track-item';
-        // 当前正播放的高亮标注
+        // 当前正播放的高亮标注 (采用 URI 为准，因为同一首歌的不同实例播放时 URI 是一样的)
         if (track.uri === currentPlayingUri) {
             item.classList.add('playing-active');
         }
@@ -374,14 +381,15 @@ function renderTrackList() {
         // 添加 HTML5 原生拖拽重排功能
         item.draggable = true;
         item.addEventListener('dragstart', (e) => {
-            e.dataTransfer.setData('text/plain', index.toString());
+            // 传递 localId 确保移动的是唯一的那个实例
+            e.dataTransfer.setData('text/plain', track.localId);
             item.style.opacity = "0.5";
         });
         item.addEventListener('dragend', () => {
             item.style.opacity = "1";
         });
         item.addEventListener('dragover', (e) => {
-            e.preventDefault(); // 允许放置
+            e.preventDefault();
             item.style.borderTop = "2px solid var(--accent)";
         });
         item.addEventListener('dragleave', () => {
@@ -390,32 +398,31 @@ function renderTrackList() {
         item.addEventListener('drop', async (e) => {
             e.preventDefault();
             item.style.borderTop = "";
-            const fromIndex = parseInt(e.dataTransfer.getData('text/plain'));
-            if (fromIndex !== index) {
-                // 读取当前正在发声的歌曲，防止因为直接依赖 UI 产生延迟
+            const fromLocalId = e.dataTransfer.getData('text/plain');
+            const fromIndex = recentTracks.findIndex(t => t.localId === fromLocalId);
+
+            if (fromIndex !== -1 && fromIndex !== index) {
                 const state = await getPlayerState();
                 const currentUriBeforeDrop = state?.track_window?.current_track?.uri;
 
                 // 执行数组顺序调换
                 const movedTrack = recentTracks.splice(fromIndex, 1)[0];
                 recentTracks.splice(index, 0, movedTrack);
-                renderTrackList(); // 立刻刷新视图
+                renderTrackList();
 
-                // 劫持逻辑：如果用户操作物理置换了队列头部（不论是从首位移走还是排到首位），
-                // 且新的首位不再是正在播放的那首歌，我们判定用户的意图是“立刻切第一首歌”
+                // 劫持逻辑：如果涉及首位变动，重新下发上下文
                 if (recentTracks.length > 0 && currentUriBeforeDrop !== recentTracks[0].uri && (index === 0 || fromIndex === 0)) {
                     await playTracks(recentTracks.map(t => t.uri), getDeviceId());
                 } else {
-                    // 常规调整，默默深度同步 Spotify 服务端队列，不打断声音
                     await syncQueueToSpotify();
                 }
             }
         });
 
-        // 播放某首歌曲
+        // 播放某首具体曲目（此时视为重新建立上下文）
         item.addEventListener('click', async () => {
             if (getDeviceId()) {
-                hideAiChat(); // 选择歌曲播放时自动隐藏 AI 界面
+                hideAiChat();
                 const allUris = recentTracks.map(t => t.uri);
                 await playTracks(allUris, getDeviceId(), index);
 
@@ -425,24 +432,28 @@ function renderTrackList() {
             }
         });
 
-        // 删除特定歌曲
+        // 删除特定歌曲实例
         const deleteBtn = item.querySelector('.delete-btn');
         deleteBtn.addEventListener('click', async (e) => {
-            e.stopPropagation(); // 阻止触发播放事件
-            const deletedUri = recentTracks[index].uri;
-            recentTracks.splice(index, 1);
-            renderTrackList(); // 重新渲染列表以更新编号
+            e.stopPropagation();
+            const deletedUri = track.uri;
+            const deletedLocalId = track.localId;
 
-            // 立即劫持：如果用户此时删掉的恰好就是正在耳朵里放的这首歌，强制切掉
-            const state = await getPlayerState();
-            if (state && state.track_window.current_track.uri === deletedUri) {
-                if (recentTracks.length === 0) {
-                    await pauseTrack();
-                    nowPlayingTitle.textContent = dict[currentLang].emptyQueue;
-                    nowPlayingArtist.textContent = dict[currentLang].addMusicPls;
-                    nowPlayingImg.style.display = 'none';
-                } else {
-                    nextTrack();
+            const targetIdx = recentTracks.findIndex(t => t.localId === deletedLocalId);
+            if (targetIdx !== -1) {
+                recentTracks.splice(targetIdx, 1);
+                renderTrackList();
+
+                const state = await getPlayerState();
+                if (state && state.track_window.current_track.uri === deletedUri) {
+                    if (recentTracks.length === 0) {
+                        await pauseTrack();
+                        nowPlayingTitle.textContent = dict[currentLang].emptyQueue;
+                        nowPlayingArtist.textContent = dict[currentLang].addMusicPls;
+                        nowPlayingImg.style.display = 'none';
+                    } else {
+                        nextTrack();
+                    }
                 }
             }
         });
@@ -501,14 +512,14 @@ function updateProgressBarUI(position, duration) {
     // 动态渲染进度条填充颜色
     const percent = duration > 0 ? (position / duration) * 100 : 0;
     progressBar.style.background = `linear-gradient(to right, var(--text-primary) ${percent}%, var(--slider-bg) ${percent}%)`;
-    
+
     // 同步更新迷你进度条
     if (miniProgressBar) {
         miniProgressBar.max = duration;
         miniProgressBar.value = position;
         miniProgressBar.style.background = `linear-gradient(to right, var(--accent) ${percent}%, var(--slider-bg) ${percent}%)`;
     }
-    
+
     // 同步更新迷你时间显示 (当前时间 / 总时长)
     if (miniTimeCurrent) {
         miniTimeCurrent.textContent = `${formatTime(position)} / ${formatTime(duration)}`;
@@ -537,14 +548,17 @@ function onPlayerStateChange(state) {
         }
 
         // 顺序播放模式：歌曲播放完毕后从本地列表移除
-        if (playMode === 'sequence') {
+        if (playMode === 'sequence' && recentTracks.length > 0) {
             const currentIndex = recentTracks.findIndex(t => t.uri === currentTrack.uri);
+
+            // 如果已经在播后面的歌，删掉前面的 (自动同步)
             if (currentIndex > 0) {
                 recentTracks.splice(0, currentIndex);
                 renderTrackList();
             } else if (currentIndex === 0) {
-                // 结束判定：如果在距离结尾 3 秒内进度变为 0 且状态为暂停，认定为播放完成
-                if (state.paused && state.position === 0 && prevPos >= Math.max(0, state.duration - 3000)) {
+                // 结束判定：如果在距离结尾很近的地方暂停且位置归零，认定为播放自然完成
+                // 这里增加 positionMs 校验以防随机跳变
+                if (state.paused && state.position === 0 && prevPos > 0 && prevPos >= Math.max(0, state.duration - 4000)) {
                     recentTracks.splice(0, 1);
                     renderTrackList();
 
@@ -558,7 +572,7 @@ function onPlayerStateChange(state) {
 
                         prevPos = 0;
                         currentPlayingUri = null;
-                        return; // 已经空了，不再往下处理
+                        return;
                     }
                 }
             }
@@ -614,7 +628,7 @@ async function startPlaybackApp(autoPlay = false) {
 
         // --- 多级兜底获取逻辑，确保满 10 首 ---
         const tracksMap = new Map();
-        
+
         // 1. 最近播放
         initialRecent.forEach(t => tracksMap.set(t.uri, t));
 
@@ -636,7 +650,7 @@ async function startPlaybackApp(autoPlay = false) {
             fallback.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
         }
 
-        recentTracks = Array.from(tracksMap.values()).slice(0, 10);
+        recentTracks = Array.from(tracksMap.values()).slice(0, 10).map(t => ({ ...t, localId: Date.now() + Math.random() }));
         renderTrackList(); // 基于内部变量渲染
 
         if (recentTracks.length > 0) {
@@ -712,7 +726,7 @@ closeChatBtn.addEventListener('click', () => {
     hideAiChat();
 });
 
-function addChatMessage(text, isUser = false) {
+function addChatMessage(text, isUser = false, tracks = []) {
     const row = document.createElement('div');
     row.className = `chat-row ${isUser ? 'user' : 'ai'}`;
 
@@ -728,7 +742,111 @@ function addChatMessage(text, isUser = false) {
     // 创建气泡
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${isUser ? 'user' : 'ai'}`;
-    bubble.textContent = text;
+
+    // 如果是文本，直接设置
+    const textNode = document.createElement('div');
+    textNode.textContent = text;
+    bubble.appendChild(textNode);
+
+    // 如果包含推荐曲目，渲染迷你卡片
+    if (tracks && tracks.length > 0) {
+        const trackList = document.createElement('div');
+        trackList.className = 'ai-recom-list';
+        trackList.style.marginTop = '12px';
+        trackList.style.display = 'flex';
+        trackList.style.flexDirection = 'column';
+        trackList.style.gap = '8px';
+
+        tracks.forEach(track => {
+            const card = document.createElement('div');
+            card.className = 'mini-track-card';
+            card.style.display = 'flex';
+            card.style.alignItems = 'center';
+            card.style.gap = '8px';
+            card.style.padding = '6px 10px';
+            card.style.background = 'rgba(255, 255, 255, 0.05)';
+            card.style.borderRadius = '12px';
+            card.style.border = '1px solid rgba(255, 255, 255, 0.1)';
+            card.style.marginBottom = '4px';
+
+            const img = document.createElement('img');
+            img.src = track.album?.images?.[0]?.url || '';
+            img.style.width = '32px';
+            img.style.height = '32px';
+            img.style.borderRadius = '6px';
+            img.style.objectFit = 'cover';
+
+            const info = document.createElement('div');
+            info.style.flex = '1';
+            info.style.overflow = 'hidden';
+            info.innerHTML = `
+                <div style="font-size:12px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-primary); cursor:default;">${track.name}</div>
+                <div style="font-size:10px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:default;">${track.artists.map(a => a.name).join(', ')}</div>
+            `;
+
+            // 按钮容器
+            const actions = document.createElement('div');
+            actions.style.display = 'flex';
+            actions.style.gap = '6px';
+
+            // 1. 现在就听按钮
+            const playNowBtn = document.createElement('button');
+            playNowBtn.className = 'mini-action-btn';
+            playNowBtn.title = currentLang === 'zh' ? '加入列表开头并立即播放' : 'Play now (Add to top)';
+            playNowBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="var(--accent)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg>`;
+            playNowBtn.style.cssText = `background:none; border:none; cursor:pointer; padding:4px; display:flex; align-items:center; transition:transform 0.2s;`;
+
+            playNowBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                if (getDeviceId()) {
+                    // 为新加入的实例打上 ID
+                    const trackWithId = { ...track, localId: Date.now() + Math.random() };
+
+                    // 插入到首位
+                    recentTracks.unshift(trackWithId);
+                    renderTrackList();
+
+                    // 整个列表入队开始播，解决播放完这一首不跳下一首的问题
+                    const allUris = recentTracks.map(t => t.uri);
+                    await playTracks(allUris, getDeviceId());
+
+                    currentPlayingUri = track.uri;
+                }
+            });
+
+            // 2. 稍后听按钮
+            const playLaterBtn = document.createElement('button');
+            playLaterBtn.className = 'mini-action-btn';
+            playLaterBtn.title = currentLang === 'zh' ? '加入列表末尾' : 'Play later (Add to bottom)';
+            playLaterBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="var(--text-secondary)"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>`;
+            playLaterBtn.style.cssText = `background:none; border:none; cursor:pointer; padding:4px; display:flex; align-items:center; transition:transform 0.2s;`;
+
+            playLaterBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                // 标记唯一的本地 ID
+                const trackWithId = { ...track, localId: Date.now() + Math.random() };
+                recentTracks.push(trackWithId);
+                renderTrackList();
+
+                // 改用 queueTrack 接口，确保添加歌曲不打断当前播放 (无缝排队)
+                import('./api.js').then(m => m.queueTrack(track.uri));
+
+                // 提示用户已添加
+                playLaterBtn.style.color = 'var(--accent)';
+                playLaterBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="var(--accent)"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            });
+
+            actions.appendChild(playNowBtn);
+            actions.appendChild(playLaterBtn);
+
+            card.appendChild(img);
+            card.appendChild(info);
+            card.appendChild(actions);
+
+            trackList.appendChild(card);
+        });
+        bubble.appendChild(trackList);
+    }
 
     row.appendChild(avatar);
     row.appendChild(bubble);
@@ -748,12 +866,12 @@ const handleChatSend = async () => {
     const thinkingRow = document.createElement('div');
     thinkingRow.id = thinkingId;
     thinkingRow.className = 'chat-row ai';
-    
+
     thinkingRow.innerHTML = `
         <div class="chat-avatar">${robotIconSVG}</div>
         <div class="chat-bubble ai">${currentLang === 'zh' ? '正在思考...' : 'Thinking...'}</div>
     `;
-    
+
     chatMessages.appendChild(thinkingRow);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -761,12 +879,54 @@ const handleChatSend = async () => {
     const context = currentPlayingUri ? `${nowPlayingTitle.textContent} - ${nowPlayingArtist.textContent}` : "";
 
     try {
-        const response = await getGeminiResponse(text, context, currentLang);
+        // 第一轮：隐意识识别 (一阶段，如果不需要推荐则直接在此轮生成回复)
+        const step1 = await getQwenRecommendationQueries(text, context, currentLang);
+        
+        let finalMessage = "";
+        let finalTracks = [];
+
+        if (step1.is_recommending && step1.queries && step1.queries.length > 0) {
+            // 分支 A：需要推荐音乐，启动二阶段搜索与策展
+            const searchPromises = step1.queries.map(async (query) => {
+                try {
+                    const data = await searchSpotify(query, 'track', userCountry);
+                    return data?.tracks?.items?.slice(0, 4) || [];
+                } catch (err) {
+                    console.error("Discovery failed:", query, err);
+                    return [];
+                }
+            });
+            
+            const results = await Promise.all(searchPromises);
+            const allCandidates = results.flat();
+
+            if (allCandidates.length > 0) {
+                // 第三步：AI 策展 (二阶段，结合真实搜索结果生成最终回复)
+                const metadata = allCandidates.map((t, i) => `[${i}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`).join('\n');
+                const finalAiData = await finalizeQwenRecommendation(text, metadata, context, currentLang);
+                
+                finalMessage = finalAiData.message;
+                if (finalAiData.selected_indices) {
+                    finalTracks = finalAiData.selected_indices
+                        .map(idx => allCandidates[idx])
+                        .filter(track => !!track);
+                }
+            } else {
+                // 异常回退：虽然有意图但没搜到结果，此时才回退到基于一阶段的简单回复
+                finalMessage = step1.message || (currentLang === 'zh' ? "没找到匹配的旋律，但我依然愿意倾听你的心声。" : "No matching melodies found, but I'm still here to listen.");
+            }
+        } else {
+            // 分支 B：不需要推荐，直接使用一阶段生成的回复 (单次请求完成任务)
+            finalMessage = step1.message;
+        }
+
         const indicator = document.getElementById(thinkingId);
         if (indicator) indicator.remove();
-        addChatMessage(response, false);
+
+        // 呈现最终精策展后的回复
+        addChatMessage(finalMessage, false, finalTracks);
     } catch (err) {
-        console.error("AI Response error:", err);
+        console.error("AI Orchestration error:", err);
         const indicator = document.getElementById(thinkingId);
         if (indicator) indicator.remove();
         addChatMessage(currentLang === 'zh' ? "抱歉，出错了。" : "Sorry, something went wrong.", false);
@@ -1074,11 +1234,20 @@ batchAddBtn.addEventListener('click', () => {
 });
 
 // 确认并执行批量添加曲目
-function finalizeBatchAdd(trackArr) {
-    // 原位合并至当前播放列表尾部
-    trackArr.forEach(t => recentTracks.push(t));
+async function finalizeBatchAdd(trackArr) {
+    // 注入 localId 并加入本地列表
+    const enrichedTracks = trackArr.map(t => ({ ...t, localId: Date.now() + Math.random() }));
+    enrichedTracks.forEach(t => recentTracks.push(t));
     renderTrackList();
-    syncQueueToSpotify();
+
+    // 采用 Gapless Queue 方式逐一推送到 Spotify 队列，不打断声音
+    for (const t of enrichedTracks) {
+        try {
+            await import('./api.js').then(m => m.queueTrack(t.uri));
+        } catch (e) {
+            console.error("Queueing failed for track:", t.name, e);
+        }
+    }
 
     // 关闭检索台，安全退回听歌场域
     appPanel.classList.remove('search-active');
@@ -1214,7 +1383,7 @@ async function init() {
     // 2. 监听来自弹出窗口的消息（跨窗口通讯）
     window.addEventListener('message', async (event) => {
         if (event.origin !== window.location.origin) return;
-        
+
         if (event.data === 'spotify-login-success') {
             console.log("Popup login success! Proceeding to auto-play.");
             await startPlaybackApp(true);
