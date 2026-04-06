@@ -31,10 +31,16 @@
 ### 核心模块职责说明
 
 1. **`src/auth.js`**: 处理与 Spotify Auth API 的连接，使用 PKCE 实现安全的授权 Token 交换。
-2. **`src/api.js`**: 标准 REST API 调度入口。负责业务端数据的收发（历史轨迹、个人最爱、全局搜索等）。
-3. **`src/qwen.js`**: AI 逻辑中枢。负责管理对话历史、实施摘要压缩策略、以及执行高效的推荐指令流。
-4. **`worker-proxy.js`**: (Cloudflare Worker) 位于全球边缘的代理脚本，负责后端密钥注入与 CORS 跨域治理。
-5. **`src/main.js`**: 核心业务总线。控制界面渲染、AI 聊天交互逻辑、以及本地队列与云端状态的实时同步。
+2. **`src/api.js`**: 标准 REST API 调度入口，负责搜索、播放列表同步及用户元数据获取。
+3. **`src/state.js`**: 统一管理全量应用状态（如播放队列、搜索结果缓存、当前语言）以及预设 SVG 图标库。
+4. **`src/dom.js`**: 集中管理所有 DOM 元素引用，确保跨模块调用的性能与一致性。
+5. **`src/i18n.js`**: 国际化核心，包含中英双语字典及界面文本热更新逻辑。
+6. **`src/ui-player.js`**: 播放器交互逻辑，实现播放列表渲染、进度条同步及实时拖拽重排功能。
+7. **`src/ui-chat.js`**: AI 聊天交互模块，封装消息气泡渲染、打字效果提示及曲目推荐卡片逻辑。
+8. **`src/ui-search.js`**: 全局搜索管理，通过二级检索能力实现对曲目、专辑、艺术家的精准查询与批量添加逻辑。
+9. **`src/main.js`**: 应用入口总线，负责全局初始化、路由视图切换以及各模块间的事件协调绑定。
+10. **`src/qwen.js` / **`src/gemini.js`****: AI 逻辑中枢。负责管理对话历史、实施摘要压缩策略、以及执行高效的指令流。
+11. **`worker-proxy.js`**: (Cloudflare Worker) 位于全球边缘的代理脚本，负责后端密钥注入与 CORS 跨域治理。
 
 ---
 
@@ -63,7 +69,13 @@ This project is a Web-based music application built on top of the Spotify API. I
 ### Architectural Modules Details
 
 1. **`src/auth.js`**: Governs connections to Spotify's Auth API via PKCE.
-2. **`src/api.js`**: A unified REST API caller for interacting with Spotify resources and globally indexed searches.
-3. **`src/qwen.js`**: The AI Brain. Manages conversation buffers, implements summarization strategies, and executes high-fidelity recommendation flows.
-4. **`worker-proxy.js`**: (Cloudflare Worker) An edge-deployed script for secure server-side credential injection and CORS cross-origin management.
-5. **`src/main.js`**: The central business logic unit. Manages UI rendering, AI orchestration, and coordinates real-time state synchronization.
+2. **`src/api.js`**: A unified REST API caller for search, queue synchronization, and user metadata.
+3. **`src/state.js`**: Centralized state management (queue, search cache, current locale) and SVG icon presets.
+4. **`src/dom.js`**: Centralized DOM reference registry for consistent cross-module access.
+5. **`src/i18n.js`**: Internationalization engine containing bilingual dictionaries and UI hot-swapping logic.
+6. **`src/ui-player.js`**: Player UX logic, governing list rendering, progress tracking, and drag-and-drop reordering.
+7. **`src/ui-chat.js`**: AI Chat interface module, managing message bubbles, typing indicators, and recommendation cards.
+8. **`src/ui-search.js`**: Global search manager, implementing multi-level retrieval and batch track insertion.
+9. **`src/main.js`**: Application entry point. Orchestrates initialization, view state transitions, and event binding.
+10. **`src/qwen.js` / `src/gemini.js`**: AI Brains. Manage conversation contexts, history summarization, and LLM orchestration.
+11. **`worker-proxy.js`**: (Cloudflare Worker) Edge-deployed script for secure credential injection and CORS management.
