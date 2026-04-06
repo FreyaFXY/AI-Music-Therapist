@@ -33,6 +33,24 @@
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
         </svg>
       </button>
+      <!-- Debug Toggle Button -->
+      <button id="debug-toggle-btn" class="theme-icon-btn"
+        style="background: rgba(0,0,0,0.3); backdrop-filter: blur(8px);" title="Debug 选项">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="m8 2 1.88 1.88"></path>
+          <path d="M14.12 3.88 16 2"></path>
+          <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path>
+          <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path>
+          <path d="M12 20v-9"></path>
+          <path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path>
+          <path d="M6 13H2"></path>
+          <path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path>
+          <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path>
+          <path d="M18 13h4"></path>
+          <path d="M21 21c0-2.1-1.7-3.9-3.8-4"></path>
+        </svg>
+      </button>
     </div>
 
     <div id="app" class="glass-panel">
@@ -43,18 +61,79 @@
         <button id="login-btn" class="btn primary">Connecting to Spotify</button>
       </div>
 
+      <!-- 1. 邮箱登录界面 (Email Login - 登录后) -->
+      <div id="email-view" class="view hidden" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-email-title" style="margin-bottom: 25px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">User Identity</h2>
+        <div style="width: 100%; max-width: 320px; margin-bottom: 20px;">
+          <label id="ui-email-label" style="display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-secondary); text-align: left;">Email</label>
+          <input type="email" id="email-input" placeholder="example@email.com" 
+            style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 12px 15px; border-radius: 12px; color: var(--text-primary); font-size: 16px; outline: none; transition: border-color 0.3s;">
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+            <input type="checkbox" id="remember-email-cb" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <span id="ui-remember-email-label">Remember my email</span>
+          </label>
+        </div>
+        <button id="email-next-btn" class="btn primary" style="width: 100%; max-width: 320px;">Next</button>
+      </div>
+
+      <!-- 2. 音乐流派选择界面 (Genre Selection - 邮箱后) -->
+      <div id="genre-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-genre-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Pick Your Vibes</h2>
+        <p id="ui-genre-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">Select at least 3
+          genres to personalize your experience</p>
+
+        <div id="genre-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="genre-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="genre-skip-btn" class="btn secondary" style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip for now</button>
+        </div>
+      </div>
+
+      <!-- 3. 免责声明界面 (Disclaimer - 邮箱后) -->
+      <div id="disclaimer-view" class="view hidden" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-disclaimer-title" style="margin-bottom: 20px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Disclaimer</h2>
+        <div id="ui-disclaimer-text" style="width: 100%; max-width: 360px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 16px; font-size: 14px; line-height: 1.6; color: var(--text-primary); margin-bottom: 25px; border: 1px solid var(--glass-border); text-align: left;">
+          <!-- Content injected via i18n -->
+        </div>
+        <div style="width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+            <input type="checkbox" id="accept-disclaimer-cb" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <span id="ui-accept-disclaimer-label">I accept the terms</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; opacity: 0.8;">
+            <input type="checkbox" id="remember-consent-cb" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <span id="ui-remember-consent-label">Remember my choice</span>
+          </label>
+        </div>
+        <button id="disclaimer-accept-btn" class="btn primary" style="width: 100%; max-width: 360px;">Accept and Start</button>
+      </div>
+
       <!-- 已登录播放器界面 (水平扩展容器) -->
       <div id="player-view" class="view hidden row-layout">
 
         <!-- 左侧：当前播放核心区 -->
         <div class="now-playing-container">
           <div class="header">
-            <div class="user-info">
+            <div class="user-info" style="display: flex; align-items: center; gap: 12px;">
               <img id="user-avatar" src="" alt="" class="avatar hidden">
-              <span id="user-name">Loading...</span>
-            </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
-              <button id="logout-btn" class="btn secondary small">退出</button>
+              <span id="user-name" class="hidden">Loading...</span>
+              <button id="user-logout-btn" class="control-btn" title="User Logout" style="opacity: 0.6; transition: opacity 0.3s;">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="8.5" cy="7" r="4"></circle>
+                  <line x1="18" y1="8" x2="23" y2="13"></line>
+                  <line x1="23" y1="8" x2="18" y2="13"></line>
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -251,7 +330,7 @@
         style="position: absolute; inset: 0; z-index: 1500; background: var(--glass-bg); backdrop-filter: blur(25px); display: flex; flex-direction: column; padding: 25px; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
           <h2 id="ui-chat-title"
-            style="margin: 0; font-size: 20px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            style="margin: 0; font-size: 20px; background: var(--h1-gradient); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
             ...</h2>
           <button id="close-chat-btn" class="control-btn" style="padding: 5px;" title="关闭">
             <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
@@ -266,7 +345,14 @@
           <!-- 消息内容动态渲染 -->
           <div class="chat-row ai" id="chat-welcome-row">
             <div class="chat-avatar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                <circle cx="12" cy="5" r="2"></circle>
+                <path d="M12 7v4"></path>
+                <line x1="8" y1="16" x2="8" y2="16"></line>
+                <line x1="16" y1="16" x2="16" y2="16"></line>
+              </svg>
             </div>
             <div class="chat-bubble ai" id="chat-welcome-msg">
               ...
@@ -320,7 +406,36 @@
           </div>
 
           <div class="mini-player-progress">
-            <input type="range" id="mini-progress-bar" class="mini-progress-slider" min="0" value="0" step="1" title="时间进度">
+            <input type="range" id="mini-progress-bar" class="mini-progress-slider" min="0" value="0" step="1"
+              title="时间进度">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debug 侧边面板 (Debug Side Panel) -->
+    <div id="debug-view" class="debug-panel hidden">
+      <div class="debug-header">
+        <h2 id="ui-debug-title">Debug Panel</h2>
+        <button id="close-debug-btn" class="control-btn" style="padding: 5px;" title="关闭 (Close)">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="debug-content">
+        <div class="debug-section">
+          <h4 id="ui-debug-profile">Account Info</h4>
+          <div id="debug-profile-data" class="profile-debug-row">
+            <span class="loading-text">Loading Profile...</span>
+          </div>
+        </div>
+        <div class="debug-section">
+          <h4 id="ui-debug-tags">Interest Tags</h4>
+          <div id="debug-tags-data" class="debug-tags-row">
+            <span class="loading-text">No Tags Selected</span>
           </div>
         </div>
       </div>

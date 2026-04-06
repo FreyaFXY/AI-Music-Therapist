@@ -4,10 +4,35 @@
 export const dom = {
     // 基础视图
     appPanel: document.getElementById('app'),
+    emailView: document.getElementById('email-view'),
+    genreView: document.getElementById('genre-view'),
+    disclaimerView: document.getElementById('disclaimer-view'),
     loginView: document.getElementById('login-view'),
     playerView: document.getElementById('player-view'),
+    
+    // 输入与操作
+    emailInput: document.getElementById('email-input'),
+    emailNextBtn: document.getElementById('email-next-btn'),
+    rememberEmailCb: document.getElementById('remember-email-cb'),
+    genreContainer: document.getElementById('genre-container'),
+    genreNextBtn: document.getElementById('genre-next-btn'),
+    genreSkipBtn: document.getElementById('genre-skip-btn'),
+    uiGenreTitle: document.getElementById('ui-genre-title'),
+    uiGenreDesc: document.getElementById('ui-genre-desc'),
+    acceptDisclaimerCb: document.getElementById('accept-disclaimer-cb'),
+    rememberConsentCb: document.getElementById('remember-consent-cb'),
+    disclaimerAcceptBtn: document.getElementById('disclaimer-accept-btn'),
+    uiDisclaimerTitle: document.getElementById('ui-disclaimer-title'),
+
     loginBtn: document.getElementById('login-btn'),
-    logoutBtn: document.getElementById('logout-btn'),
+    // logoutBtn 在 renderUserProfile 中动态生成，不在此预定义
+    debugToggleBtn: document.getElementById('debug-toggle-btn'),
+    debugView: document.getElementById('debug-view'),
+    closeDebugBtn: document.getElementById('close-debug-btn'),
+    debugProfileData: document.getElementById('debug-profile-data'),
+    uiDebugTags: document.getElementById('ui-debug-tags'),
+    debugTagsData: document.getElementById('debug-tags-data'),
+    debugRawJson: document.getElementById('debug-raw-json'),
 
     // 用户信息
     userNameEl: document.getElementById('user-name'),
@@ -30,8 +55,16 @@ export const dom = {
     togglePlaylistBtn: document.getElementById('toggle-playlist-btn'),
     playModeBtn: document.getElementById('play-mode-btn'),
     modeIconSvg: document.getElementById('mode-icon-svg'),
+    acceptDisclaimerCb: document.getElementById('accept-disclaimer-cb'),
+    rememberConsentCb: document.getElementById('remember-consent-cb'),
+    uiAcceptDisclaimerLabel: document.getElementById('ui-accept-disclaimer-label'),
+    uiRememberConsentLabel: document.getElementById('ui-remember-consent-label'),
+    disclaimerAcceptBtn: document.getElementById('disclaimer-accept-btn'),
+
+    // 顶部控制
     langToggleBtn: document.getElementById('lang-toggle-btn'),
     themeToggleBtn: document.getElementById('theme-toggle-btn'),
+    userLogoutBtn: document.getElementById('user-logout-btn'),
 
     // 进度条
     progressCurrent: document.getElementById('progress-current'),
@@ -86,5 +119,7 @@ export const dom = {
     uiSearchTitle: document.getElementById('ui-search-title'),
     uiDupTitle: document.getElementById('ui-dup-title'),
     uiDupDesc: document.getElementById('ui-dup-desc'),
-    uiChatTitle: document.getElementById('ui-chat-title')
+    uiChatTitle: document.getElementById('ui-chat-title'),
+    uiDebugTitle: document.getElementById('ui-debug-title'),
+    uiDebugProfile: document.getElementById('ui-debug-profile')
 };

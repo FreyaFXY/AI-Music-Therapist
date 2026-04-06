@@ -2,110 +2,188 @@
  * 国际化多语言字典及 UI 更新逻辑
  */
 export const dict = {
-    zh: {
-        appTitle: "AI Music-therapy Chatbot",
-        appDesc: "AI 音乐疗愈聊天机器人",
-        loginBtn: "登录 Spotify",
-        startListen: "开始播放",
-        logout: "退出登录",
-        rewind: "后退 15秒",
-        forward: "快进 15秒",
-        prev: "上一首",
-        playPause: "播放/暂停",
-        next: "下一首",
-        theme: "切换配色主题",
-        addMusic: "添加音乐",
-        toggleList: "展开/收起播放列表",
-        playlistTitle: "播放列表",
-        searchPlaceholder: "搜索音乐...",
-        searchBtn: "搜索",
-        removeTrack: "移除旋律",
-        add: "添加",
-        noResult: "未找到任何结果",
-        emptyQueue: "播放列表已清空",
-        addMusicPls: "请添加音乐以开始",
-        userLoading: "正在连接Spotify...",
-        waitingTrack: "正在加载...",
-        waitingArtist: "正在加载...",
-        modeLoop: "循环播放",
-        modeSeq: "顺序播放",
-        langBtn: "English",
-        tracksUnit: " 首歌曲",
-        loadMore: "加载更多",
-        uiSearchTitle: "搜索音乐",
-        authError: "Spotify 建立链接失败：请核对 Redirect URI 端口 (5173) 或查阅控制台异常记录。",
-        optTrack: "单曲搜索",
-        optAlbum: "专辑搜索",
-        returnSearch: "← 返回主检索",
-        emptySearch: "输入关键词，搜索单曲或专辑",
-        selectAll: "选择全部",
-        batchAdd: "添加",
-        dupTitle: "重复曲目",
-        dupDesc: "这些曲目已存在于播放列表中，是否继续添加？    ",
-        skipDup: "不再提醒",
-        dupCancel: "取消",
-        dupConfirm: "确认添加",
-        noTracksFound: "未找到任何曲目",
-        parsingTracks: "解析歌曲中...",
-        searchHint: "键入关键词以搜索",
-        searchError: "拦截到异常崩溃：",
-        aiChatTitle: "AI 音乐助手",
-        aiWelcome: "你好！我是你的 AI 音乐疗愈助手。今天有什么可以帮你的吗？",
-        chatPlaceholder: "输入消息...",
-        send: "发送"
+  zh: {
+    appTitle: "AI Music-therapy Chatbot",
+    appDesc: "AI 音乐疗愈聊天机器人",
+    loginBtn: "登录 Spotify",
+    startListen: "开始播放",
+    logout: "退出登录",
+    rewind: "后退 15秒",
+    forward: "快进 15秒",
+    prev: "上一首",
+    playPause: "播放/暂停",
+    next: "下一首",
+    theme: "切换配色主题",
+    addMusic: "添加音乐",
+    toggleList: "展开/收起播放列表",
+    playlistTitle: "播放列表",
+    searchPlaceholder: "搜索音乐...",
+    searchBtn: "搜索",
+    removeTrack: "移除旋律",
+    add: "添加",
+    noResult: "未找到任何结果",
+    emptyQueue: "播放列表已清空",
+    addMusicPls: "请添加音乐以开始",
+    userLoading: "正在连接Spotify...",
+    waitingTrack: "正在加载...",
+    waitingArtist: "正在加载...",
+    modeLoop: "循环播放",
+    modeSeq: "顺序播放",
+    langBtn: "English",
+    tracksUnit: " 首歌曲",
+    loadMore: "加载更多",
+    uiSearchTitle: "搜索音乐",
+    authError: "Spotify 建立链接失败：请核对 Redirect URI 端口 (5173) 或查阅控制台异常记录。",
+    optTrack: "单曲搜索",
+    optAlbum: "专辑搜索",
+    returnSearch: "← 返回主检索",
+    emptySearch: "输入关键词，搜索单曲或专辑",
+    selectAll: "选择全部",
+    switchAccount: "账号登出",
+    userLogout: "用户登出",
+    uiTitle: "智能音乐助手",
+    batchAdd: "添加",
+    dupTitle: "重复曲目",
+    dupDesc: "这些曲目已存在于播放列表中，是否继续添加？    ",
+    skipDup: "不再提醒",
+    dupCancel: "取消",
+    dupConfirm: "确认添加",
+    noTracksFound: "未找到任何曲目",
+    parsingTracks: "解析歌曲中...",
+    searchHint: "键入关键词以搜索",
+    searchError: "拦截到异常崩溃：",
+    aiChatTitle: "AI 音乐助手",
+    aiWelcome: "你好！我是你的 AI 音乐疗愈助手。今天有什么可以帮你的吗？",
+    chatPlaceholder: "输入消息...",
+    send: "发送",
+    debugTitle: "调试面板",
+    debugProfile: "Spotify 账号信息",
+    debugTags: "选择的兴趣标签",
+    noTags: "尚未选择标签",
+    // 入站流程
+    emailTitle: "用户登录",
+    emailLabel: "电子邮箱",
+    emailPlaceholder: "您的邮箱地址",
+    emailNext: "下一步",
+    rememberEmail: "记住我的邮箱地址",
+    rememberTags: "在本地记忆我的兴趣偏好",
+    genreTitle: "定制您的音乐氛围",
+    genreDesc: "选择至少 3 个流派，让我们更懂您的品味",
+    genres: {
+      "Electronic": "电子", "Rock": "摇滚", "Metal": "金属",
+      "Alternative": "另类", "Hip-hop": "嘻哈", "Pop": "流行",
+      "Jazz": "爵士", "Folk": "民谣", "Classical": "古典",
+      "Lo-fi": "低保真", "Ambient": "氛围音乐", "R&B": "节奏布鲁斯",
+      "Soul": "灵魂乐", "Indie": "独立", "Punk": "朋克",
+      "Experimental": "先锋/实验", "Soundtrack": "影视原声",
+      "Blues": "蓝调", "Country": "乡村"
     },
-    en: {
-        appTitle: "AI Music-therapy Chatbot",
-        appDesc: "AI-Powered Music Therapy Solution",
-        loginBtn: "Link to Spotify",
-        startListen: "Start Playing",
-        logout: "Logout",
-        rewind: "Rewind 15s",
-        forward: "Forward 15s",
-        prev: "Previous",
-        playPause: "Play/Pause",
-        next: "Next",
-        theme: "Toggle Spectral Theme",
-        addMusic: "Add Music",
-        toggleList: "Toggle Playlist",
-        playlistTitle: "Playlist",
-        searchPlaceholder: "Search music...",
-        searchBtn: "Search",
-        removeTrack: "Remove Melody",
-        add: "Add",
-        noResult: "No music found",
-        emptyQueue: "Playlist is empty",
-        addMusicPls: "Please add music to start",
-        userLoading: "Connecting to Spotify...",
-        waitingTrack: "Loading...",
-        waitingArtist: "Loading...",
-        modeLoop: "Loop",
-        modeSeq: "Sequence",
-        langBtn: "中文",
-        tracksUnit: " tracks",
-        loadMore: "Explore More",
-        uiSearchTitle: "Search Music",
-        authError: "Spotify link establishment failed: Please verify Redirect URI port (5173) or check Console for logs.",
-        optTrack: "Tracks",
-        optAlbum: "Albums",
-        returnSearch: "← Back to Discovery",
-        emptySearch: "Type keywords to search tracks or albums",
-        selectAll: "Select All",
-        batchAdd: "Add",
-        dupTitle: "Duplicate Tracks",
-        dupDesc: "These tracks are already in your queue. Would you like to add them anyway?",
-        skipDup: "Don't warn me again",
-        dupCancel: "Keep Original",
-        dupConfirm: "Confirm Add",
-        noTracksFound: "No tracks found",
-        parsingTracks: "Loading tracks...",
-        searchHint: "Type keywords to search",
-        searchError: "Search Error Caught:",
-        aiChatTitle: "AI Music Assistant",
-        aiWelcome: "Hello! I'm your AI music therapy assistant. How can I help you today?",
-        chatPlaceholder: "Type a message...",
-        send: "Send"
-    }
+    genreSkip: "稍后设置",
+    disclaimerTitle: "免责声明与隐私告知",
+    acceptDisclaimer: "我已阅读并接受上述协议",
+    rememberConsent: "记住我的选择",
+    startApp: "开始使用",
+    disclaimerText: `
+      <p>欢迎使用 AI Music-therapy Chatbot。在开始之前，请知悉以下事项：</p>
+      <ul>
+        <li>您与 AI 的所有对话将被匿名用于分析和模型优化。</li>
+        <li>您在应用中选择的音乐偏好标签将被记录。</li>
+        <li><b>所有数据（包括邮箱和偏好）仅存储在您的浏览器本地 (localStorage)。</b></li>
+        <li>您可以随时通过浏览器设置或调试面板清除这些本地数据。</li>
+      </ul>
+    `
+  },
+  en: {
+    appTitle: "AI Music-therapy Chatbot",
+    appDesc: "AI-Powered Music Therapy Solution",
+    loginBtn: "Link to Spotify",
+    startListen: "Start Playing",
+    logout: "Logout",
+    rewind: "Rewind 15s",
+    forward: "Forward 15s",
+    prev: "Previous",
+    playPause: "Play/Pause",
+    next: "Next",
+    theme: "Toggle Spectral Theme",
+    addMusic: "Add Music",
+    toggleList: "Toggle Playlist",
+    playlistTitle: "Playlist",
+    searchPlaceholder: "Search music...",
+    searchBtn: "Search",
+    removeTrack: "Remove Melody",
+    add: "Add",
+    noResult: "No music found",
+    emptyQueue: "Playlist is empty",
+    addMusicPls: "Please add music to start",
+    userLoading: "Connecting to Spotify...",
+    waitingTrack: "Loading...",
+    waitingArtist: "Loading...",
+    modeLoop: "Loop",
+    modeSeq: "Sequence",
+    langBtn: "中文",
+    tracksUnit: " tracks",
+    loadMore: "Explore More",
+    uiSearchTitle: "Search Music",
+    authError: "Spotify link establishment failed: Please verify Redirect URI port (5173) or check Console for logs.",
+    optTrack: "Tracks",
+    optAlbum: "Albums",
+    returnSearch: "← Back to Discovery",
+    emptySearch: "Type keywords to search tracks or albums",
+    selectAll: "Select All",
+    batchAdd: "Add",
+    dupTitle: "Duplicate Tracks",
+    dupDesc: "These tracks are already in your queue. Would you like to add them anyway?",
+    skipDup: "Don't warn me again",
+    dupCancel: "Keep Original",
+    dupConfirm: "Confirm Add",
+    noTracksFound: "No tracks found",
+    parsingTracks: "Loading tracks...",
+    searchHint: "Type keywords to search",
+    searchError: "Search Error Caught:",
+    switchAccount: "Logout Spotify",
+    userLogout: "User Logout",
+    uiTitle: "AI Music Assistant",
+    aiChatTitle: "AI Music Assistant",
+    aiWelcome: "Hello! I'm your AI music therapy assistant. How can I help you today?",
+    chatPlaceholder: "Type a message...",
+    send: "Send",
+    debugTitle: "Debug Panel",
+    debugProfile: "Spotify Profile Info",
+    debugTags: "Selected Interest Tags",
+    noTags: "No tags selected",
+    // Onboarding
+    emailTitle: "User Login",
+    emailLabel: "Email Address",
+    emailPlaceholder: "example@email.com",
+    emailNext: "Next Step",
+    rememberEmail: "Remember my email address",
+    rememberTags: "Remember my interest tags locally",
+    genreTitle: "Pick Your Vibes",
+    genreDesc: "Select at least 3 genres to personalize your experience",
+    genres: {
+      "Electronic": "Electronic", "Rock": "Rock", "Metal": "Metal",
+      "Alternative": "Alternative", "Hip-hop": "Hip-hop", "Pop": "Pop",
+      "Jazz": "Jazz", "Folk": "Folk", "Classical": "Classical",
+      "Lo-fi": "Lo-fi", "Ambient": "Ambient", "R&B": "R&B",
+      "Soul": "Soul", "Indie": "Indie", "Punk": "Punk",
+      "Experimental": "Experimental", "Soundtrack": "Soundtrack",
+      "Blues": "Blues", "Country": "Country"
+    },
+    genreSkip: "Skip for now",
+    disclaimerTitle: "Disclaimer & Privacy",
+    acceptDisclaimer: "I accept the terms and conditions",
+    rememberConsent: "Remember my choice",
+    startApp: "Accept and Start",
+    disclaimerText: `
+      <p>Welcome to AI Music-therapy Chatbot. Please note the following before we begin:</p>
+      <ul>
+        <li>Your dialogues with the AI will be used anonymously for analysis and optimization.</li>
+        <li>Music preference tags you select will be recorded.</li>
+        <li><b>All data (including email and preferences) is stored ONLY in your browser's localStorage.</b></li>
+        <li>You can clear this local data at any time via browser settings.</li>
+      </ul>
+    `
+  }
 };
 
 /**
@@ -115,74 +193,102 @@ export const dict = {
  * @param {object} callbacks 提供 renderTrackList, updatePlayModeUI, updateBatchAddUI 等回调
  */
 export function updateUI(state, dom, callbacks = {}) {
-    const d = dict[state.currentLang];
-    
-    if (dom.uiTitle) dom.uiTitle.textContent = d.appTitle;
-    if (dom.uiDesc) dom.uiDesc.textContent = d.appDesc;
-    if (dom.loginBtn) dom.loginBtn.textContent = d.loginBtn;
-    if (dom.startListenBtn) dom.startListenBtn.textContent = d.startListen;
-    if (dom.logoutBtn) dom.logoutBtn.textContent = d.logout;
-    
-    if (dom.rewindBtn) dom.rewindBtn.title = d.rewind;
-    if (dom.forwardBtn) dom.forwardBtn.title = d.forward;
-    if (dom.prevBtn) dom.prevBtn.title = d.prev;
-    if (dom.playPauseBtn) dom.playPauseBtn.title = d.playPause;
-    if (dom.nextBtn) dom.nextBtn.title = d.next;
-    
-    if (dom.themeToggleBtn) dom.themeToggleBtn.title = d.theme;
-    if (dom.addTrackBtn) dom.addTrackBtn.title = d.addMusic;
-    if (dom.togglePlaylistBtn) dom.togglePlaylistBtn.title = d.toggleList;
-    if (dom.uiQueueTitle) dom.uiQueueTitle.textContent = d.playlistTitle;
+  const d = dict[state.currentLang];
 
-    // 搜索舱双语
-    if (dom.uiSearchTitle) dom.uiSearchTitle.textContent = d.uiSearchTitle;
-    if (dom.globalSearchInput) dom.globalSearchInput.placeholder = d.searchPlaceholder;
-    if (dom.globalSearchBtn) dom.globalSearchBtn.textContent = d.searchBtn;
-    
-    const trackOpt = dom.globalSearchType?.querySelector('option[value="track"]');
-    const albumOpt = dom.globalSearchType?.querySelector('option[value="album"]');
-    if (trackOpt) trackOpt.textContent = d.optTrack;
-    if (albumOpt) albumOpt.textContent = d.optAlbum;
-    
-    if (dom.searchBreadcrumbs) dom.searchBreadcrumbs.innerHTML = d.returnSearch;
-    if (dom.selectAllCb) dom.selectAllCb.nextElementSibling.textContent = d.selectAll;
+  if (dom.uiTitle) dom.uiTitle.textContent = d.appTitle;
+  if (dom.uiDesc) dom.uiDesc.textContent = d.appDesc;
+  if (dom.loginBtn) dom.loginBtn.textContent = d.loginBtn;
+  if (dom.startListenBtn) dom.startListenBtn.textContent = d.startListen;
+  const currentLogoutBtn = dom.logoutBtn || document.getElementById('dynamic-logout-btn');
+  if (currentLogoutBtn) currentLogoutBtn.textContent = d.logout;
 
-    // 重复防御双语
-    if (dom.uiDupTitle) {
-        dom.uiDupTitle.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" style="margin-right:8px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>` + d.dupTitle;
-    }
-    if (dom.uiDupDesc) dom.uiDupDesc.textContent = d.dupDesc;
-    if (dom.skipDuplicateCb) dom.skipDuplicateCb.nextElementSibling.textContent = d.skipDup;
-    if (dom.dupCancelBtn) dom.dupCancelBtn.textContent = d.dupCancel;
-    if (dom.dupConfirmBtn) dom.dupConfirmBtn.textContent = d.dupConfirm;
+  if (dom.rewindBtn) dom.rewindBtn.title = d.rewind;
+  if (dom.forwardBtn) dom.forwardBtn.title = d.forward;
+  if (dom.prevBtn) dom.prevBtn.title = d.prev;
+  if (dom.playPauseBtn) dom.playPauseBtn.title = d.playPause;
+  if (dom.nextBtn) dom.nextBtn.title = d.next;
 
-    if (dom.langToggleBtn) dom.langToggleBtn.textContent = d.langBtn;
+  if (dom.themeToggleBtn) dom.themeToggleBtn.title = d.theme;
+  if (dom.userLogoutBtn) dom.userLogoutBtn.title = d.userLogout;
+  if (dom.uiAcceptDisclaimerLabel || (dom.uiAcceptDisclaimerLabel = document.getElementById('ui-accept-disclaimer-label'))) dom.uiAcceptDisclaimerLabel.textContent = d.acceptDisclaimer;
+  if (dom.uiRememberConsentLabel || (dom.uiRememberConsentLabel = document.getElementById('ui-remember-consent-label'))) dom.uiRememberConsentLabel.textContent = d.rememberConsent;
+  if (dom.disclaimerAcceptBtn) dom.disclaimerAcceptBtn.textContent = d.startApp;
+  if (dom.addTrackBtn) dom.addTrackBtn.title = d.addMusic;
+  if (dom.togglePlaylistBtn) dom.togglePlaylistBtn.title = d.toggleList;
+  if (dom.uiQueueTitle) dom.uiQueueTitle.textContent = d.playlistTitle;
 
-    // 搜索舱初始占位
-    if (!state.lastSearchQuery && dom.globalSearchResults) {
-        dom.globalSearchResults.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); opacity:0.5;">${d.searchHint}</div>`;
-    }
+  // 搜索舱双语
+  if (dom.uiSearchTitle) dom.uiSearchTitle.textContent = d.uiSearchTitle;
+  if (dom.globalSearchInput) dom.globalSearchInput.placeholder = d.searchPlaceholder;
+  if (dom.globalSearchBtn) dom.globalSearchBtn.textContent = d.searchBtn;
 
-    // 初始状态翻译（仅在未开始播放时）
-    if (!state.currentPlayingUri) {
-        if (dom.userNameEl) dom.userNameEl.textContent = d.userLoading;
-        if (dom.nowPlayingTitle) dom.nowPlayingTitle.textContent = d.waitingTrack;
-        if (dom.nowPlayingArtist) dom.nowPlayingArtist.textContent = d.waitingArtist;
-    }
+  const trackOpt = dom.globalSearchType?.querySelector('option[value="track"]');
+  const albumOpt = dom.globalSearchType?.querySelector('option[value="album"]');
+  if (trackOpt) trackOpt.textContent = d.optTrack;
+  if (albumOpt) albumOpt.textContent = d.optAlbum;
 
-    if (state.recentTracks.length === 0 && dom.nowPlayingTitle && dom.nowPlayingTitle.textContent !== d.waitingTrack) {
-        dom.nowPlayingTitle.textContent = d.emptyQueue;
-        dom.nowPlayingArtist.textContent = d.addMusicPls;
-    }
+  if (dom.searchBreadcrumbs) dom.searchBreadcrumbs.innerHTML = d.returnSearch;
+  if (dom.selectAllCb) dom.selectAllCb.nextElementSibling.textContent = d.selectAll;
 
-    // AI 聊天双语
-    if (dom.uiChatTitle) dom.uiChatTitle.textContent = d.aiChatTitle;
-    if (dom.chatWelcomeMsg) dom.chatWelcomeMsg.textContent = d.aiWelcome;
-    if (dom.chatInput) dom.chatInput.placeholder = d.chatPlaceholder;
-    if (dom.sendChatBtn) dom.sendChatBtn.textContent = d.send;
+  // 重复防御双语
+  if (dom.uiDupTitle) {
+    dom.uiDupTitle.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" style="margin-right:8px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>` + d.dupTitle;
+  }
+  if (dom.uiDupDesc) dom.uiDupDesc.textContent = d.dupDesc;
+  if (dom.skipDuplicateCb) dom.skipDuplicateCb.nextElementSibling.textContent = d.skipDup;
+  if (dom.dupCancelBtn) dom.dupCancelBtn.textContent = d.dupCancel;
+  if (dom.dupConfirmBtn) dom.dupConfirmBtn.textContent = d.dupConfirm;
 
-    // 触发其他组件重新渲染 (以同步语言环境下的计数器等)
-    if (callbacks.updatePlayModeUI) callbacks.updatePlayModeUI();
-    if (callbacks.renderTrackList) callbacks.renderTrackList();
-    if (callbacks.updateBatchAddUI) callbacks.updateBatchAddUI();
+  if (dom.langToggleBtn) dom.langToggleBtn.textContent = d.langBtn;
+
+  // 搜索舱初始占位
+  if (!state.lastSearchQuery && dom.globalSearchResults) {
+    dom.globalSearchResults.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); opacity:0.5;">${d.searchHint}</div>`;
+  }
+
+  // 初始状态翻译（仅在未开始播放时）
+  if (!state.currentPlayingUri) {
+    if (dom.userNameEl) dom.userNameEl.textContent = d.userLoading;
+    if (dom.nowPlayingTitle) dom.nowPlayingTitle.textContent = d.waitingTrack;
+    if (dom.nowPlayingArtist) dom.nowPlayingArtist.textContent = d.waitingArtist;
+  }
+
+  if (state.recentTracks.length === 0 && dom.nowPlayingTitle && dom.nowPlayingTitle.textContent !== d.waitingTrack) {
+    dom.nowPlayingTitle.textContent = d.emptyQueue;
+    dom.nowPlayingArtist.textContent = d.addMusicPls;
+  }
+
+  // AI 聊天双语
+  if (dom.uiChatTitle) dom.uiChatTitle.textContent = d.aiChatTitle;
+  if (dom.chatWelcomeMsg) dom.chatWelcomeMsg.textContent = d.aiWelcome;
+  if (dom.chatInput) dom.chatInput.placeholder = d.chatPlaceholder;
+  if (dom.sendChatBtn) dom.sendChatBtn.textContent = d.send;
+
+  // Debug 面板双语
+  if (dom.uiDebugTitle) dom.uiDebugTitle.textContent = d.debugTitle;
+  if (dom.uiDebugProfile) dom.uiDebugProfile.textContent = d.debugProfile;
+
+  const uiDebugTags = dom.uiDebugTags || (dom.uiDebugTags = document.getElementById('ui-debug-tags'));
+  if (uiDebugTags) uiDebugTags.textContent = d.debugTags;
+
+  // 入站流程翻译
+  if (dom.uiEmailTitle || (dom.uiEmailTitle = document.getElementById('ui-email-title'))) dom.uiEmailTitle.textContent = d.emailTitle;
+  if (dom.uiEmailLabel || (dom.uiEmailLabel = document.getElementById('ui-email-label'))) dom.uiEmailLabel.textContent = d.emailLabel;
+  if (dom.emailInput) dom.emailInput.placeholder = d.emailPlaceholder;
+  if (dom.emailNextBtn) dom.emailNextBtn.textContent = d.emailNext;
+  if (dom.uiRememberEmailLabel || (dom.uiRememberEmailLabel = document.getElementById('ui-remember-email-label'))) dom.uiRememberEmailLabel.textContent = d.rememberEmail;
+  if (dom.uiRememberTagsLabel || (dom.uiRememberTagsLabel = document.getElementById('ui-remember-tags-label'))) dom.uiRememberTagsLabel.textContent = d.rememberTags;
+
+  if (dom.uiGenreTitle || (dom.uiGenreTitle = document.getElementById('ui-genre-title'))) dom.uiGenreTitle.textContent = d.genreTitle;
+  if (dom.uiGenreDesc || (dom.uiGenreDesc = document.getElementById('ui-genre-desc'))) dom.uiGenreDesc.textContent = d.genreDesc;
+  if (dom.genreSkipBtn) dom.genreSkipBtn.textContent = d.genreSkip;
+  if (callbacks.renderGenreChips) callbacks.renderGenreChips();
+
+  if (dom.uiDisclaimerTitle || (dom.uiDisclaimerTitle = document.getElementById('ui-disclaimer-title'))) dom.uiDisclaimerTitle.textContent = d.disclaimerTitle;
+  if (dom.uiDisclaimerText || (dom.uiDisclaimerText = document.getElementById('ui-disclaimer-text'))) dom.uiDisclaimerText.innerHTML = d.disclaimerText;
+
+  // 触发其他组件重新渲染 (以同步语言环境下的计数器等)
+  if (callbacks.updatePlayModeUI) callbacks.updatePlayModeUI();
+  if (callbacks.renderTrackList) callbacks.renderTrackList();
+  if (callbacks.updateBatchAddUI) callbacks.updateBatchAddUI();
 }

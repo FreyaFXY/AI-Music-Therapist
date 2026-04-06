@@ -1,17 +1,17 @@
-import { loginWithSpotify, handleRedirectCallback, getAccessToken, logout } from './auth.js';
+import { loginWithSpotify, handleRedirectCallback, getAccessToken, logout, resetPersonalData } from './auth.js';
 import { getRecentlyPlayed, getUserProfile, playTracks, setRepeatMode, setShuffleMode, getTopTracks, getLikedTracks, searchTracks } from './api.js';
 import { initSpotifyPlayer, togglePlay, nextTrack, prevTrack, pauseTrack, getDeviceId, seekTo, getPlayerState } from './player.js';
 import { clearQwenHistory } from './qwen.js';
 
 import { state, icons } from './state.js';
 import { dom } from './dom.js';
-import { updateUI } from './i18n.js';
+import { updateUI, dict } from './i18n.js';
 import { renderTrackList, onPlayerStateChange, updatePlayModeUI, applyPlayModeToSpotify, formatTime } from './ui-player.js';
 import { handleChatSend, hideAiChat, showAiChat } from './ui-chat.js';
-import { 
-    executeGlobalSearch, 
-    clearBatchSelection, 
-    updateBatchAddUI, 
+import {
+    executeGlobalSearch,
+    clearBatchSelection,
+    updateBatchAddUI,
     finalizeBatchAdd,
     renderSearchAlbums
 } from './ui-search.js';
@@ -21,95 +21,253 @@ import {
 // 渲染用户信息
 function renderUserProfile(profile) {
     if (!profile) return;
-    dom.userNameEl.textContent = profile.display_name;
-    if (profile.images && profile.images.length > 0) {
-        dom.userAvatarEl.src = profile.images[0].url;
-        state.currentUserAvatarUrl = profile.images[0].url;
-    } else {
-        const defaultAvatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a0a0a0'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E";
-        dom.userAvatarEl.src = defaultAvatar;
-        state.currentUserAvatarUrl = defaultAvatar;
+    
+    // 同步渲染兴趣标签
+    renderDebugTags();
+
+    // 根据用户要求，隐藏播放器界面的个人头像与名字
+    if (dom.userNameEl) dom.userNameEl.classList.add('hidden');
+    if (dom.userAvatarEl) dom.userAvatarEl.classList.add('hidden');
+
+    // 在 Debug 面板中显示账号简要信息（行模式）
+    if (dom.debugProfileData) {
+        const avatarUrl = (profile.images && profile.images.length > 0) ? profile.images[0].url : "";
+        const badgeClass = profile.product === 'premium' ? 'premium-badge' : 'premium-badge free-badge';
+        const badgeText = profile.product === 'premium' ? 'Premium' : 'Free';
+
+        dom.debugProfileData.innerHTML = `
+            <img src="${avatarUrl}" class="debug-avatar" onerror="this.src='${state.currentUserAvatarUrl}'">
+            <div class="debug-info-col">
+                <div class="debug-id" title="${profile.id}">${profile.display_name}</div>
+                <div class="${badgeClass}">${badgeText}</div>
+            </div>
+            <button id="dynamic-logout-btn" class="btn secondary small" style="padding: 4px 10px; font-size: 11px;">${dict[state.currentLang].switchAccount}</button>
+        `;
+
+        // 为动态生成的登出按钮绑定事件
+        const dynLogout = document.getElementById('dynamic-logout-btn');
+        if (dynLogout) {
+            dynLogout.onclick = () => {
+                logout();
+                clearQwenHistory();
+            };
+        }
     }
-    dom.userAvatarEl.classList.remove('hidden');
+
+    // 绑定主界面的用户登出按钮 (原重置身份)
+    if (dom.userLogoutBtn) {
+        dom.userLogoutBtn.onclick = () => {
+            resetPersonalData();
+        };
+    }
+
+    // 默认头像用于聊天记录占位
+    state.currentUserAvatarUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a0a0a0'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E";
+}
+
+// 在 Debug 面板中渲染兴趣标签
+function renderDebugTags() {
+    // 自动重试获取 DOM，防止初始化顺序导致的问题
+    const tagsData = dom.debugTagsData || (dom.debugTagsData = document.getElementById('debug-tags-data'));
+    if (!tagsData) return;
+    
+    if (state.userTags.length === 0) {
+        tagsData.innerHTML = `<span class="loading-text" style="opacity:0.5; font-size:12px;">${dict[state.currentLang].noTags}</span>`;
+        return;
+    }
+    
+    const d = dict[state.currentLang];
+    tagsData.innerHTML = state.userTags.map(tag => {
+        const tagName = d.genres[tag] || tag;
+        return `<span class="debug-tag-badge">${tagName}</span>`;
+    }).join('');
 }
 
 // 视图切换
 function showLoginView() {
-    dom.loginView.classList.add('active');
-    dom.loginView.classList.remove('hidden');
-    dom.playerView.classList.add('hidden');
-    dom.playerView.classList.remove('active');
+    hideAllViews();
+    if (dom.loginView) {
+        dom.loginView.classList.remove('hidden');
+        dom.loginView.classList.add('active');
+    }
+}
+
+function hideAllViews() {
+    [dom.emailView, dom.genreView, dom.disclaimerView, dom.loginView, dom.playerView].forEach(v => {
+        if (v) {
+            v.classList.add('hidden');
+            v.classList.remove('active');
+        }
+    });
+}
+
+function showEmailView() {
+    hideAllViews();
+    if (dom.emailView) {
+        dom.emailView.classList.remove('hidden');
+        dom.emailView.classList.add('active');
+    }
+}
+
+function showDisclaimerView() {
+    hideAllViews();
+    if (dom.disclaimerView) {
+        dom.disclaimerView.classList.remove('hidden');
+        dom.disclaimerView.classList.add('active');
+    }
+}
+
+function showGenreView() {
+    hideAllViews();
+    if (dom.genreView) {
+        dom.genreView.classList.remove('hidden');
+        dom.genreView.classList.add('active');
+        renderGenreChips();
+    }
 }
 
 function showPlayerView() {
-    dom.loginView.classList.add('hidden');
-    dom.loginView.classList.remove('active');
-    dom.playerView.classList.add('active');
-    dom.playerView.classList.remove('hidden');
+    hideAllViews();
+    if (dom.playerView) {
+        dom.playerView.classList.remove('hidden');
+        dom.playerView.classList.add('active');
+    }
+}
+
+/**
+ * 检查入站状态并显示相应视图
+ * 流程：Spotify Login -> Email -> Genre -> Disclaimer -> Player
+ */
+async function checkOnboardingStatus() {
+    const savedEmail = localStorage.getItem('app_user_email');
+    const savedTags = localStorage.getItem('app_user_tags');
+    const disclaimerAccepted = localStorage.getItem('app_disclaimer_accepted') === 'true';
+    
+    if (!savedEmail) {
+        showEmailView();
+    } else if (!savedTags || JSON.parse(savedTags).length === 0) {
+        // 如果没有 tags 或 tags 为空数组，刷新后仍显示流派选择
+        state.userEmail = savedEmail;
+        showGenreView();
+    } else if (!disclaimerAccepted) {
+        state.userEmail = savedEmail;
+        state.userTags = JSON.parse(savedTags);
+        showDisclaimerView();
+    } else {
+        state.userEmail = savedEmail;
+        state.userTags = JSON.parse(savedTags);
+        await startPlaybackApp();
+    }
+}
+
+// 预定义流派列表
+const GENRES = [
+    "Electronic", "Rock", "Metal", "Alternative", "Hip-hop", "Pop", "Jazz", 
+    "Folk", "Classical", "Lo-fi", "Ambient", "R&B", "Soul", "Indie", 
+    "Punk", "Experimental", "Soundtrack", "Blues", "Country"
+];
+
+function renderGenreChips() {
+    if (!dom.genreContainer) return;
+    dom.genreContainer.innerHTML = '';
+    
+    GENRES.forEach(genre => {
+        const chip = document.createElement('div');
+        chip.className = 'genre-chip';
+        if (state.userTags.includes(genre)) chip.classList.add('selected');
+        
+        // 使用 i18n 字典中的翻译名
+        const d = dict[state.currentLang];
+        chip.textContent = d.genres[genre] || genre;
+        
+        chip.addEventListener('click', () => {
+            if (state.userTags.includes(genre)) {
+                state.userTags = state.userTags.filter(t => t !== genre);
+                chip.classList.remove('selected');
+            } else {
+                state.userTags.push(genre);
+                chip.classList.add('selected');
+            }
+            updateGenreNextBtn();
+            renderDebugTags(); // 实时同步到 Debug 面板
+        });
+        
+        dom.genreContainer.appendChild(chip);
+    });
+    updateGenreNextBtn();
+    renderDebugTags(); // 初始渲染
+}
+
+function updateGenreNextBtn() {
+    if (!dom.genreNextBtn) return;
+    if (state.userTags.length >= 3) {
+        dom.genreNextBtn.disabled = false;
+        dom.genreNextBtn.classList.remove('disabled');
+    } else {
+        dom.genreNextBtn.disabled = true;
+        dom.genreNextBtn.classList.add('disabled');
+    }
+}
+
+// 从用户选中的标签中，为每个标签检索结果前10，汇聚后随机取10首作为初始播放列表
+async function generateInitialTracksByTags() {
+    if (state.userTags.length === 0) {
+        // 无标签时，默认使用疗愈乐
+        return await searchTracks("Healing Zen Music", 10);
+    }
+
+    let allCandidates = [];
+    // 并发搜索所有标签
+    const results = await Promise.all(
+        state.userTags.map(tag => searchTracks(tag, 10))
+    );
+
+    // 汇总去重（以 URI 为准）
+    const trackMap = new Map();
+    results.flat().forEach(t => {
+        if (t && t.uri) trackMap.set(t.uri, t);
+    });
+    allCandidates = Array.from(trackMap.values());
+
+    // 随机洗牌 (Fisher-Yates Shuffle)
+    for (let i = allCandidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [allCandidates[i], allCandidates[j]] = [allCandidates[j], allCandidates[i]];
+    }
+
+    return allCandidates.slice(0, 10);
 }
 
 // 启动播放器应用
-async function startPlaybackApp(autoPlay = false) {
+async function startPlaybackApp() {
     showPlayerView();
 
     try {
-        const [profile, initialRecent] = await Promise.all([
-            getUserProfile(),
-            getRecentlyPlayed(10)
-        ]);
-
+        // 依然获取 Profile 以同步国别和基础信息
+        const profile = await getUserProfile();
         if (profile && profile.country) state.userCountry = profile.country;
         renderUserProfile(profile);
 
-        const tracksMap = new Map();
-        initialRecent.forEach(t => tracksMap.set(t.uri, t));
-
-        if (tracksMap.size < 10) {
-            const top = await getTopTracks(20);
-            top.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
-        }
-        if (tracksMap.size < 10) {
-            const liked = await getLikedTracks(20);
-            liked.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
-        }
-        if (tracksMap.size < 10) {
-            const fallback = await searchTracks("Healing Zen Music", 10);
-            fallback.forEach(t => { if (tracksMap.size < 10) tracksMap.set(t.uri, t); });
-        }
-
-        state.recentTracks = Array.from(tracksMap.values()).slice(0, 10).map(t => ({ ...t, localId: Date.now() + Math.random() }));
+        // 初始化为空列表
+        state.recentTracks = [];
         renderTrackList();
 
-        if (state.recentTracks.length > 0) {
-            const firstTrack = state.recentTracks[0];
-            dom.nowPlayingTitle.textContent = firstTrack.name;
-            dom.nowPlayingArtist.textContent = firstTrack.artists.map(a => a.name).join(', ');
-            if (firstTrack.album.images[0]) {
-                dom.nowPlayingImg.src = firstTrack.album.images[0].url;
-            }
-        }
+        // 清空当前播放状态文本
+        dom.nowPlayingTitle.textContent = dict[state.currentLang].waitingTrack || "...";
+        dom.nowPlayingArtist.textContent = dict[state.currentLang].waitingArtist || "...";
+        dom.nowPlayingImg.style.display = 'none';
 
         await initSpotifyPlayer(async (deviceId) => {
             state.localPlayerReady = true;
             console.log("Player SDK 已就绪, Device ID:", deviceId);
             await applyPlayModeToSpotify();
 
-            if (state.recentTracks.length > 0) {
-                if (autoPlay) {
-                    const uris = state.recentTracks.map(t => t.uri);
-                    playTracks(uris, deviceId).then(() => {
-                        dom.startListenBtn.classList.add('hidden');
-                        dom.mainControls.classList.remove('hidden');
-                    }).catch(err => {
-                        console.error('Autoplay failed', err);
-                        dom.startListenBtn.classList.remove('hidden');
-                        dom.mainControls.classList.add('hidden');
-                    });
-                } else {
-                    dom.startListenBtn.classList.remove('hidden');
-                    dom.mainControls.classList.add('hidden');
-                }
-            }
+            // 强制初始暂停
+            await pauseTrack();
+
+            // 只要播放器就绪，就显示“开始播放”按钮，此时不预拉取歌曲
+            dom.startListenBtn.classList.remove('hidden');
+            dom.mainControls.classList.add('hidden');
         }, onPlayerStateChange);
 
     } catch (err) {
@@ -130,7 +288,7 @@ function applyTheme(themeValue) {
         document.documentElement.setAttribute('data-theme', 'dark');
         dom.themeToggleBtn.innerHTML = sunIcon;
     }
-    localStorage.setItem('spotify_ui_theme', themeValue);
+    localStorage.setItem('app_ui_theme', themeValue);
 }
 
 // --- 事件绑定 ---
@@ -139,16 +297,94 @@ function bindEvents() {
     // 语言切换
     dom.langToggleBtn.addEventListener('click', () => {
         state.currentLang = state.currentLang === 'zh' ? 'en' : 'zh';
-        updateUI(state, dom, { updatePlayModeUI, renderTrackList, updateBatchAddUI });
+        updateUI(state, dom, { 
+            updatePlayModeUI, 
+            renderTrackList, 
+            updateBatchAddUI,
+            renderGenreChips // 传给 updateUI 以便切换语言时重新渲染标签
+        });
     });
 
     // 授权
     dom.loginBtn.addEventListener('click', loginWithSpotify);
-    dom.logoutBtn.addEventListener('click', () => {
-        logout();
-        clearQwenHistory();
-        showLoginView();
-    });
+    
+    // --- 入站流程事件 ---
+    if (dom.emailNextBtn) {
+        dom.emailNextBtn.addEventListener('click', () => {
+            const email = dom.emailInput.value.trim();
+            if (!email) {
+                alert('Please enter your email / 请输入邮箱');
+                return;
+            }
+            state.userEmail = email;
+            const rememberEmail = dom.rememberEmailCb.checked;
+            
+            if (rememberEmail) {
+                localStorage.setItem('app_user_email', email);
+            } else {
+                localStorage.removeItem('app_user_email');
+                localStorage.removeItem('app_user_tags'); // 不记住邮箱就不记住 tags
+            }
+
+            showGenreView();
+        });
+    }
+
+    if (dom.genreNextBtn) {
+        dom.genreNextBtn.addEventListener('click', () => {
+            if (state.userTags.length < 3) return;
+            
+            // 只要记住邮箱，就记住 tags
+            if (localStorage.getItem('app_user_email')) {
+                localStorage.setItem('app_user_tags', JSON.stringify(state.userTags));
+            }
+            
+            // 检查免责声明是否已接受
+            if (localStorage.getItem('app_disclaimer_accepted') === 'true') {
+                startPlaybackApp();
+            } else {
+                showDisclaimerView();
+            }
+        });
+    }
+
+    if (dom.genreSkipBtn) {
+        dom.genreSkipBtn.addEventListener('click', () => {
+            state.userTags = []; // 跳过时清空当前选择
+            
+            // 检查免责声明是否已接受
+            if (localStorage.getItem('app_disclaimer_accepted') === 'true') {
+                startPlaybackApp();
+            } else {
+                showDisclaimerView();
+            }
+        });
+    }
+
+    if (dom.acceptDisclaimerCb) {
+        dom.acceptDisclaimerCb.addEventListener('change', () => {
+            // 联动功能：勾选“同意”时自动勾选“记住选择”
+            if (dom.acceptDisclaimerCb.checked && dom.rememberConsentCb) {
+                dom.rememberConsentCb.checked = true;
+            }
+        });
+    }
+
+    if (dom.disclaimerAcceptBtn) {
+        dom.disclaimerAcceptBtn.addEventListener('click', () => {
+            if (!dom.acceptDisclaimerCb.checked) {
+                alert('Please accept the disclaimer / 请接受免责协议');
+                return;
+            }
+            
+            if (dom.rememberConsentCb && dom.rememberConsentCb.checked) {
+                localStorage.setItem('app_disclaimer_accepted', 'true');
+            } else {
+                localStorage.removeItem('app_disclaimer_accepted');
+            }
+            startPlaybackApp();
+        });
+    }
 
     // 播放列表侧边栏
     dom.togglePlaylistBtn.addEventListener('click', () => {
@@ -193,14 +429,14 @@ function bindEvents() {
     dom.batchAddBtn.addEventListener('click', () => {
         if (state.selectedTracksToInject.size === 0) return;
         const trackArr = Array.from(state.selectedTracksToInject.values());
-        const skipWarning = localStorage.getItem('spotify_skip_duplicate_warn') === 'true';
+        const skipWarning = localStorage.getItem('app_skip_duplicate_warn') === 'true';
         const hasDup = trackArr.some(track => state.recentTracks.some(t => t.uri === track.uri));
         if (hasDup && !skipWarning) dom.duplicateModal.classList.remove('hidden');
         else finalizeBatchAdd(trackArr);
     });
     dom.dupCancelBtn.addEventListener('click', () => dom.duplicateModal.classList.add('hidden'));
     dom.dupConfirmBtn.addEventListener('click', () => {
-        if (dom.skipDuplicateCb.checked) localStorage.setItem('spotify_skip_duplicate_warn', 'true');
+        if (dom.skipDuplicateCb.checked) localStorage.setItem('app_skip_duplicate_warn', 'true');
         dom.duplicateModal.classList.add('hidden');
         finalizeBatchAdd(Array.from(state.selectedTracksToInject.values()));
     });
@@ -223,8 +459,38 @@ function bindEvents() {
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
         applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
     });
+    dom.debugToggleBtn.addEventListener('click', () => {
+        dom.debugView.classList.remove('hidden');
+        renderDebugTags(); // 确保打开时渲染
+    });
+    dom.closeDebugBtn.addEventListener('click', () => {
+        dom.debugView.classList.add('hidden');
+    });
     dom.startListenBtn.addEventListener('click', async () => {
-        if (!state.localPlayerReady || state.recentTracks.length === 0) return;
+        if (!state.localPlayerReady) return;
+
+        // 如果当前没有歌曲，说明是第一次点击，此时才去拉取
+        if (state.recentTracks.length === 0) {
+            dom.startListenBtn.textContent = (state.currentLang === 'zh' ? '正在加载...' : 'Loading...');
+            dom.startListenBtn.disabled = true;
+
+            try {
+                const initialTracks = await generateInitialTracksByTags();
+                state.recentTracks = initialTracks.map(t => ({
+                    ...t,
+                    localId: Date.now() + Math.random()
+                }));
+                renderTrackList();
+            } catch (err) {
+                console.error("Fetch tracks failed:", err);
+            } finally {
+                dom.startListenBtn.disabled = false;
+                dom.startListenBtn.textContent = (state.currentLang === 'zh' ? '开始播放' : 'Start Playing');
+            }
+        }
+
+        if (state.recentTracks.length === 0) return;
+
         hideAiChat();
         await playTracks(state.recentTracks.map(t => t.uri), getDeviceId());
         dom.startListenBtn.classList.add('hidden');
@@ -312,7 +578,7 @@ async function init() {
 
     if (window.location.search.includes('code=')) {
         const success = await handleRedirectCallback();
-        if (success) await startPlaybackApp(false);
+        if (success) await checkOnboardingStatus();
         else {
             alert(dict[state.currentLang].authError);
             showLoginView();
@@ -322,7 +588,7 @@ async function init() {
 
     window.addEventListener('message', async (event) => {
         if (event.origin !== window.location.origin) return;
-        if (event.data === 'spotify-login-success') await startPlaybackApp(true);
+        if (event.data === 'spotify-login-success') await checkOnboardingStatus();
         else if (event.data === 'spotify-login-error') {
             alert(dict[state.currentLang].authError);
             showLoginView();
@@ -330,12 +596,29 @@ async function init() {
     });
 
     const token = getAccessToken();
-    if (token) await startPlaybackApp(false);
-    else showLoginView();
+    if (token) {
+        // 在检查入站状态前，先尝试并同步渲染 Debug 面板中的用户信息
+        try {
+            const profile = await getUserProfile();
+            renderUserProfile(profile);
+        } catch (e) {
+            console.error("Debug sync error:", e);
+        }
+        await checkOnboardingStatus();
+    } else {
+        showLoginView();
+    }
 }
 
 // 启动
-applyTheme(localStorage.getItem('spotify_ui_theme') || 'dark');
-updateUI(state, dom, { updatePlayModeUI, renderTrackList, updateBatchAddUI });
+applyTheme(localStorage.getItem('app_ui_theme') || 'dark');
+updateUI(state, dom, { 
+    updatePlayModeUI, 
+    renderTrackList, 
+    updateBatchAddUI,
+    renderGenreChips,
+    renderDebugTags // 传给 updateUI
+});
 bindEvents();
 init();
+renderDebugTags(); // 脚本加载时也尝试初次渲染

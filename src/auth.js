@@ -33,8 +33,8 @@ export async function loginWithSpotify() {
 
   // 保存 state 和 verifier 以便后续验证
   const state = generateRandomString(16);
-  localStorage.setItem('spotify_code_verifier', codeVerifier);
-  localStorage.setItem('spotify_auth_state', state);
+  localStorage.setItem('app_code_verifier', codeVerifier);
+  localStorage.setItem('app_auth_state', state);
 
   const scope = 'user-read-recently-played streaming user-read-email user-read-private user-modify-playback-state user-top-read user-library-read';
 
@@ -68,13 +68,13 @@ export async function handleRedirectCallback() {
 
   if (!code) return false;
 
-  const savedState = localStorage.getItem('spotify_auth_state');
+  const savedState = localStorage.getItem('app_auth_state');
   if (state !== savedState) {
     console.error('State mismatch');
     return false;
   }
 
-  const codeVerifier = localStorage.getItem('spotify_code_verifier');
+  const codeVerifier = localStorage.getItem('app_code_verifier');
   
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
@@ -98,13 +98,12 @@ export async function handleRedirectCallback() {
     }
 
     const data = await response.json();
-    localStorage.setItem('spotify_access_token', data.access_token);
-    localStorage.setItem('spotify_refresh_token', data.refresh_token);
+    localStorage.setItem('app_access_token', data.access_token);
+    localStorage.setItem('app_refresh_token', data.refresh_token);
     
     // 生成有效期时间戳
-    const expiresIn = data.expires_in; // 通常是 3600 秒
-    const expiryTime = new Date().getTime() + expiresIn * 1000;
-    localStorage.setItem('spotify_token_expiry', expiryTime);
+    const expiryTime = Date.now() + data.expires_in * 1000;
+    localStorage.setItem('app_token_expiry', expiryTime);
 
     // 清除地址栏参数，保证留在当前项目子目录下
     window.history.replaceState({}, document.title, window.location.pathname);
@@ -116,8 +115,8 @@ export async function handleRedirectCallback() {
 }
 
 export function getAccessToken() {
-  const token = localStorage.getItem('spotify_access_token');
-  const expiry = localStorage.getItem('spotify_token_expiry');
+  const token = localStorage.getItem('app_access_token');
+  const expiry = localStorage.getItem('app_token_expiry');
   
   if (!token || !expiry) return null;
   
@@ -130,12 +129,22 @@ export function getAccessToken() {
 }
 
 export function logout() {
-  localStorage.removeItem('spotify_access_token');
-  localStorage.removeItem('spotify_refresh_token');
-  localStorage.removeItem('spotify_token_expiry');
-  localStorage.removeItem('spotify_code_verifier');
-  localStorage.removeItem('spotify_auth_state');
+  localStorage.removeItem('app_access_token');
+  localStorage.removeItem('app_refresh_token');
+  localStorage.removeItem('app_token_expiry');
+  localStorage.removeItem('app_code_verifier');
+  localStorage.removeItem('app_auth_state');
   
   // 回到当前项目的入口（而非域名根目录）
+  window.location.href = window.location.origin + window.location.pathname;
+}
+
+export function resetPersonalData() {
+  localStorage.removeItem('app_user_email');
+  localStorage.removeItem('app_user_tags');
+  localStorage.removeItem('app_disclaimer_accepted');
+  localStorage.removeItem('app_remember_email'); // 已不再直接使用，但清理下旧数据
+  localStorage.removeItem('app_remember_tags'); // 同上
+  
   window.location.href = window.location.origin + window.location.pathname;
 }

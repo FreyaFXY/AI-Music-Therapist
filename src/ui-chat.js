@@ -14,7 +14,7 @@ export function addChatMessage(text, isUser = false, tracks = []) {
     const avatar = document.createElement('div');
     avatar.className = 'chat-avatar';
     if (isUser) {
-        avatar.innerHTML = `<img src="${state.currentUserAvatarUrl}" style="width:100%; height:100%; object-fit:cover;">`;
+        avatar.innerHTML = icons.userIconSVG;
     } else {
         avatar.innerHTML = icons.robotIconSVG;
     }
