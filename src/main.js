@@ -466,6 +466,52 @@ function bindEvents() {
     dom.closeDebugBtn.addEventListener('click', () => {
         dom.debugView.classList.add('hidden');
     });
+
+    if (dom.debugWorkflowSelect) {
+        // 同步 UI 初始值
+        dom.debugWorkflowSelect.value = state.aiVersion;
+
+        dom.debugWorkflowSelect.addEventListener('change', async (e) => {
+            const version = e.target.value;
+            state.aiVersion = version;
+            console.log(`[Config] AI Engine version changed to: ${version}`);
+            
+            // 路由处理：根据版本重置对应历史/状态
+            if (version === 'v2') {
+                const { clearQwenV2History } = await import("./qwen_v2.js");
+                clearQwenV2History();
+                state.v2Round = 1;
+                state.v2CollectedState = {
+                    scenario: null,
+                    current_emotion: null,
+                    target_emotion: null,
+                    playlist_length: 6,
+                    music_preferences: [],
+                    language_preference: []
+                };
+            } else if (version === 'v1') {
+                const { clearQwenV1History } = await import("./qwen_v1.js");
+                clearQwenV1History();
+            } else if (version === 'v0') {
+                const { clearQwenHistory } = await import("./qwen.js");
+                clearQwenHistory();
+            }
+        });
+    }
+
+    if (dom.debugAiSearch) {
+        dom.debugAiSearch.addEventListener('change', (e) => {
+            state.enableAiSearch = e.target.checked;
+            console.log(`[Config] AI Search set to: ${state.enableAiSearch}`);
+        });
+    }
+    if (dom.debugAiThinking) {
+        dom.debugAiThinking.addEventListener('change', (e) => {
+            state.enableAiThinking = e.target.checked;
+            console.log(`[Config] AI Thinking set to: ${state.enableAiThinking}`);
+        });
+    }
+
     dom.startListenBtn.addEventListener('click', async () => {
         if (!state.localPlayerReady) return;
 
@@ -491,7 +537,7 @@ function bindEvents() {
 
         if (state.recentTracks.length === 0) return;
 
-        hideAiChat();
+        showAiChat();
         await playTracks(state.recentTracks.map(t => t.uri), getDeviceId());
         dom.startListenBtn.classList.add('hidden');
         dom.mainControls.classList.remove('hidden');
@@ -597,6 +643,20 @@ async function init() {
 
     const token = getAccessToken();
     if (token) {
+        // 同步工作流模式与高级 AI 选项
+        if (dom.debugWorkflowSelect) {
+            state.aiVersion = dom.debugWorkflowSelect.value;
+            console.log(`[Init] Sync AI Engine version: ${state.aiVersion}`);
+        }
+        if (dom.debugAiSearch) {
+            state.enableAiSearch = dom.debugAiSearch.checked;
+            console.log(`[Init] Sync AI Search: ${state.enableAiSearch}`);
+        }
+        if (dom.debugAiThinking) {
+            state.enableAiThinking = dom.debugAiThinking.checked;
+            console.log(`[Init] Sync AI Thinking: ${state.enableAiThinking}`);
+        }
+
         // 在检查入站状态前，先尝试并同步渲染 Debug 面板中的用户信息
         try {
             const profile = await getUserProfile();

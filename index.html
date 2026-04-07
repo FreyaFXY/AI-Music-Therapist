@@ -62,16 +62,22 @@
       </div>
 
       <!-- 1. 邮箱登录界面 (Email Login - 登录后) -->
-      <div id="email-view" class="view hidden" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
-        <h2 id="ui-email-title" style="margin-bottom: 25px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">User Identity</h2>
+      <div id="email-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-email-title"
+          style="margin-bottom: 25px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          User Identity</h2>
         <div style="width: 100%; max-width: 320px; margin-bottom: 20px;">
-          <label id="ui-email-label" style="display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-secondary); text-align: left;">Email</label>
-          <input type="email" id="email-input" placeholder="example@email.com" 
+          <label id="ui-email-label"
+            style="display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-secondary); text-align: left;">Email</label>
+          <input type="email" id="email-input" placeholder="example@email.com"
             style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 12px 15px; border-radius: 12px; color: var(--text-primary); font-size: 16px; outline: none; transition: border-color 0.3s;">
         </div>
-        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
+        <div
+          style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
           <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
-            <input type="checkbox" id="remember-email-cb" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <input type="checkbox" id="remember-email-cb"
+              style="width: 18px; height: 18px; accent-color: var(--accent);">
             <span id="ui-remember-email-label">Remember my email</span>
           </label>
         </div>
@@ -84,7 +90,8 @@
         <h2 id="ui-genre-title"
           style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
           Pick Your Vibes</h2>
-        <p id="ui-genre-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">Select at least 3
+        <p id="ui-genre-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">Select at
+          least 3
           genres to personalize your experience</p>
 
         <div id="genre-container"
@@ -94,27 +101,37 @@
 
         <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
           <button id="genre-next-btn" class="btn primary disabled" disabled>Next</button>
-          <button id="genre-skip-btn" class="btn secondary" style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip for now</button>
+          <button id="genre-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
         </div>
       </div>
 
       <!-- 3. 免责声明界面 (Disclaimer - 邮箱后) -->
-      <div id="disclaimer-view" class="view hidden" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
-        <h2 id="ui-disclaimer-title" style="margin-bottom: 20px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Disclaimer</h2>
-        <div id="ui-disclaimer-text" style="width: 100%; max-width: 360px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 16px; font-size: 14px; line-height: 1.6; color: var(--text-primary); margin-bottom: 25px; border: 1px solid var(--glass-border); text-align: left;">
+      <div id="disclaimer-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-disclaimer-title"
+          style="margin-bottom: 20px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Disclaimer</h2>
+        <div id="ui-disclaimer-text"
+          style="width: 100%; max-width: 360px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 16px; font-size: 14px; line-height: 1.6; color: var(--text-primary); margin-bottom: 25px; border: 1px solid var(--glass-border); text-align: left;">
           <!-- Content injected via i18n -->
         </div>
-        <div style="width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
+        <div
+          style="width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
           <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
-            <input type="checkbox" id="accept-disclaimer-cb" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <input type="checkbox" id="accept-disclaimer-cb"
+              style="width: 18px; height: 18px; accent-color: var(--accent);">
             <span id="ui-accept-disclaimer-label">I accept the terms</span>
           </label>
           <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; opacity: 0.8;">
-            <input type="checkbox" id="remember-consent-cb" style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <input type="checkbox" id="remember-consent-cb"
+              style="width: 18px; height: 18px; accent-color: var(--accent);">
             <span id="ui-remember-consent-label">Remember my choice</span>
           </label>
         </div>
-        <button id="disclaimer-accept-btn" class="btn primary" style="width: 100%; max-width: 360px;">Accept and Start</button>
+        <button id="disclaimer-accept-btn" class="btn primary" style="width: 100%; max-width: 360px;">Accept and
+          Start</button>
       </div>
 
       <!-- 已登录播放器界面 (水平扩展容器) -->
@@ -126,8 +143,10 @@
             <div class="user-info" style="display: flex; align-items: center; gap: 12px;">
               <img id="user-avatar" src="" alt="" class="avatar hidden">
               <span id="user-name" class="hidden">Loading...</span>
-              <button id="user-logout-btn" class="control-btn" title="User Logout" style="opacity: 0.6; transition: opacity 0.3s;">
-                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <button id="user-logout-btn" class="control-btn" title="User Logout"
+                style="opacity: 0.6; transition: opacity 0.3s;">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"
+                  stroke-linecap="round" stroke-linejoin="round">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="8.5" cy="7" r="4"></circle>
                   <line x1="18" y1="8" x2="23" y2="13"></line>
@@ -436,6 +455,32 @@
           <h4 id="ui-debug-tags">Interest Tags</h4>
           <div id="debug-tags-data" class="debug-tags-row">
             <span class="loading-text">No Tags Selected</span>
+          </div>
+        </div>
+        <div class="debug-section"
+          style="margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--glass-border);">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+            <span id="debug-workflow-label" style="font-size: 13px; opacity: 0.8;">Workflow Mode</span>
+            <select id="debug-workflow-select" title="Select AI Workflow Mode"
+              style="background: rgba(255,255,255,0.05); color: var(--text-primary); border: 1px solid var(--glass-border); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; outline: none;">
+              <option value="v2" selected>V2 (Structured)</option>
+              <option value="v1">V1 (Stateless)</option>
+              <option value="v0">V0 (Deprecated)</option>
+            </select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+            <label
+              style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 12px; opacity: 0.8;">
+              <span>Enable AI Search (Web)</span>
+              <input type="checkbox" id="debug-ai-search"
+                style="width: 14px; height: 14px; accent-color: var(--accent);">
+            </label>
+            <label
+              style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 12px; opacity: 0.8;">
+              <span>Enable Deep Thinking</span>
+              <input type="checkbox" id="debug-ai-thinking"
+                style="width: 14px; height: 14px; accent-color: var(--accent);">
+            </label>
           </div>
         </div>
       </div>

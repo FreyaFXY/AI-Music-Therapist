@@ -53,7 +53,7 @@ export const dict = {
     searchHint: "键入关键词以搜索",
     searchError: "拦截到异常崩溃：",
     aiChatTitle: "AI 音乐助手",
-    aiWelcome: "你好！我是你的 AI 音乐疗愈助手。今天有什么可以帮你的吗？",
+    aiWelcome: "你好！我是你的 AI 音乐疗愈助手，我会通过旋律陪你走过情绪的起伏。为了更好地为你定制渐进式歌单，能跟我聊聊你现在在哪、心情如何吗？",
     chatPlaceholder: "输入消息...",
     send: "发送",
     debugTitle: "调试面板",
@@ -144,7 +144,7 @@ export const dict = {
     userLogout: "User Logout",
     uiTitle: "AI Music Assistant",
     aiChatTitle: "AI Music Assistant",
-    aiWelcome: "Hello! I'm your AI music therapy assistant. How can I help you today?",
+    aiWelcome: "Hello! I'm your AI music therapy assistant. I'll guide you through your emotions with melodies. To curate a progressive playlist for you, could you tell me where you are and how you're feeling right now?",
     chatPlaceholder: "Type a message...",
     send: "Send",
     debugTitle: "Debug Panel",
@@ -263,6 +263,13 @@ export function updateUI(state, dom, callbacks = {}) {
   if (dom.chatWelcomeMsg) dom.chatWelcomeMsg.textContent = d.aiWelcome;
   if (dom.chatInput) dom.chatInput.placeholder = d.chatPlaceholder;
   if (dom.sendChatBtn) dom.sendChatBtn.textContent = d.send;
+
+  // Qwen V2 特定切换 (Debug 面板动态文字)
+  const v2ToggleLabel = document.getElementById('debug-v2-toggle-label');
+  if (v2ToggleLabel) v2ToggleLabel.textContent = state.currentLang === 'zh' ? '使用 Qwen V2 推荐流程' : 'Use Qwen V2 Workflow';
+  
+  const replaceAllBtn = document.getElementById('chat-replace-all-btn');
+  if (replaceAllBtn) replaceAllBtn.textContent = state.currentLang === 'zh' ? '全选并替换播放列表' : 'Select All & Replace Playlist';
 
   // Debug 面板双语
   if (dom.uiDebugTitle) dom.uiDebugTitle.textContent = d.debugTitle;

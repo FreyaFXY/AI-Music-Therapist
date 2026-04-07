@@ -32,7 +32,22 @@ export const state = {
     rootSearchQuery: '',
     rootSearchType: '',
     rootSearchOffset: 0,
-    rootSearchHasMore: false
+    rootSearchHasMore: false,
+
+    // Qwen V2 推荐流程状态
+    // AI 推荐引擎版本切换 (v2: 结构化, v1: 无状态推理, v0: 经典/过时版)
+    aiVersion: 'v2',
+    enableAiSearch: false, // AI 联网搜索
+    enableAiThinking: false, // AI 深度思考
+    v2Round: 1,
+    v2CollectedState: {
+        scenario: null,
+        current_emotion: null,
+        target_emotion: null,
+        playlist_length: 6,
+        music_preferences: [],
+        language_preference: [] // 将根据初始化逻辑填充 [interaction_lang, ui_lang]
+    }
 };
 
 // 图标预设 (搬迁至 state 以便全局复用)

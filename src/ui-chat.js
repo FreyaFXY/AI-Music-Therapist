@@ -4,6 +4,8 @@ import { dict } from './i18n.js';
 import { searchSpotify, playTracks, queueTrack } from './api.js';
 import { getDeviceId } from './player.js';
 import { getQwenRecommendationQueries, finalizeQwenRecommendation } from './qwen.js';
+import { getQwenV1Intent, getQwenV1Queries, finalizeQwenV1Recommendation } from './qwen_v1.js';
+import { getQwenV2Intent, getQwenV2Queries, finalizeQwenV2Recommendation } from './qwen_v2.js';
 import { renderTrackList } from './ui-player.js';
 
 export function addChatMessage(text, isUser = false, tracks = []) {
@@ -110,6 +112,39 @@ export function addChatMessage(text, isUser = false, tracks = []) {
             trackList.appendChild(card);
         });
         bubble.appendChild(trackList);
+
+        // V1/V2 通用：全选并替换播放列表按钮 (V0 除外)
+        if (state.aiVersion !== 'v0') {
+            const replaceBtn = document.createElement('button');
+            replaceBtn.id = 'chat-replace-all-btn';
+            replaceBtn.className = 'btn primary small';
+            replaceBtn.style.width = '100%';
+            replaceBtn.style.marginTop = '12px';
+            replaceBtn.style.borderRadius = '8px';
+            replaceBtn.textContent = state.currentLang === 'zh' ? '全选并替换播放列表' : 'Select All & Replace Playlist';
+            
+            replaceBtn.addEventListener('click', async () => {
+                if (tracks.length === 0) return;
+                
+                // 替换列表
+                state.recentTracks = tracks.map(t => ({
+                    ...t,
+                    localId: Date.now() + Math.random()
+                }));
+                renderTrackList();
+                
+                // 播放第一首
+                if (getDeviceId()) {
+                    await playTracks(state.recentTracks.map(t => t.uri), getDeviceId());
+                    state.currentPlayingUri = state.recentTracks[0].uri;
+                }
+                
+                replaceBtn.textContent = state.currentLang === 'zh' ? '已替换并播放' : 'Replaced & Playing';
+                replaceBtn.disabled = true;
+                replaceBtn.style.opacity = '0.7';
+            });
+            bubble.appendChild(replaceBtn);
+        }
     }
 
     row.appendChild(avatar);
@@ -126,13 +161,20 @@ export const handleChatSend = async () => {
     addChatMessage(text, true);
     dom.chatInput.value = '';
 
+    const workflowMode = state.aiVersion;
+    console.info(`[Chat] Starting orchestration. Version: ${workflowMode}, round: ${state.v2Round}`);
+
     const thinkingId = 'thinking-' + Date.now();
     const thinkingRow = document.createElement('div');
     thinkingRow.id = thinkingId;
     thinkingRow.className = 'chat-row ai';
+    const isZh = state.currentLang === 'zh';
+    const indicatorText = isZh ? '正在思考...' : 'Thinking...';
+    const modeTag = `[${workflowMode.toUpperCase()}]`;
+    
     thinkingRow.innerHTML = `
         <div class="chat-avatar">${icons.robotIconSVG}</div>
-        <div class="chat-bubble ai">${state.currentLang === 'zh' ? '正在思考...' : 'Thinking...'}</div>
+        <div class="chat-bubble ai">${indicatorText} <small style="opacity: 0.5; font-size: 10px;">${modeTag}</small></div>
     `;
 
     dom.chatMessages.appendChild(thinkingRow);
@@ -141,39 +183,145 @@ export const handleChatSend = async () => {
     const context = state.currentPlayingUri ? `${dom.nowPlayingTitle.textContent} - ${dom.nowPlayingArtist.textContent}` : "";
 
     try {
-        const step1 = await getQwenRecommendationQueries(text, context, state.currentLang);
         let finalMessage = "";
         let finalTracks = [];
 
-        if (step1.is_recommending && step1.queries && step1.queries.length > 0) {
-            const searchPromises = step1.queries.map(async (query) => {
-                try {
-                    const data = await searchSpotify(query, 'track', state.userCountry);
-                    return data?.tracks?.items?.slice(0, 4) || [];
-                } catch (err) {
-                    console.error("Discovery failed:", query, err);
-                    return [];
-                }
-            });
+        if (state.aiVersion === 'v2') {
+            // --- Qwen V2 流程 ---
             
-            const results = await Promise.all(searchPromises);
-            const allCandidates = results.flat();
+            // 初始化/同步 collected_state 的环境信息
+            if (state.v2CollectedState.music_preferences.length === 0 && state.userTags.length > 0) {
+                state.v2CollectedState.music_preferences = [...state.userTags];
+            }
+            if (state.v2CollectedState.language_preference.length === 0) {
+                state.v2CollectedState.language_preference = [state.currentLang, "English"];
+            }
 
-            if (allCandidates.length > 0) {
-                const metadata = allCandidates.map((t, i) => `[${i}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`).join('\n');
-                const finalAiData = await finalizeQwenRecommendation(text, metadata, context, state.currentLang);
+            // 阶段 1: 意图
+            const intentResp = await getQwenV2Intent(text, state.v2CollectedState, state.v2Round, state.currentLang);
+            state.v2CollectedState = intentResp.collected_state;
+            state.v2Round++;
+
+            if (intentResp.should_trigger_recommendation) {
+                // 阶段 2: 分阶段生成搜索词
+                const queryResp = await getQwenV2Queries(state.v2CollectedState, state.currentLang);
                 
-                finalMessage = finalAiData.message;
-                if (finalAiData.selected_indices) {
-                    finalTracks = finalAiData.selected_indices
+                // 并行处理三个阶段的搜索 (match, transition, target)
+                const stages = ['match', 'transition', 'target'];
+                const stageResults = await Promise.all(stages.map(async (stage) => {
+                    const queries = queryResp[stage] || [];
+                    const searchPromises = queries.map(async (q) => {
+                        const data = await searchSpotify(q, 'track', state.userCountry);
+                        console.groupCollapsed(`%c Spotify API Raw Result [${stage.toUpperCase()}] : "${q}" `, "background: #1db954; color: #fff; font-weight: bold; border-radius: 4px; padding: 2px 6px;");
+                        console.log("Full Search Object:", data);
+                        console.groupEnd();
+                        // 每条查询取前 3 首
+                        return (data?.tracks?.items?.slice(0, 3) || []).map(track => ({ ...track, v2Stage: stage }));
+                    });
+                    const results = await Promise.all(searchPromises);
+                    return results.flat();
+                }));
+
+                // 展平所有候选，并生成带阶段标签的元数据供全自动策展
+                const allCandidates = stageResults.flat();
+                
+                if (allCandidates.length > 0) {
+                    const metadata = allCandidates.map((t, i) => {
+                        const stageLabel = t.v2Stage.toUpperCase();
+                        return `[${i}] [${stageLabel}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`;
+                    }).join('\n');
+
+                    // 阶段 3: 策展 (传入带标签的元数据)
+                    const curateResp = await finalizeQwenV2Recommendation(state.v2CollectedState, metadata, state.currentLang);
+                    finalMessage = curateResp.message;
+                    finalTracks = curateResp.playlist_plan
+                        .map(p => p.selected_indices)
+                        .flat()
                         .map(idx => allCandidates[idx])
-                        .filter(track => !!track);
+                        .filter(t => !!t);
+                    
+                    // 额外安全校验：如果 AI 抽风返回的长度不对，这里记录一下
+                    console.log(`%c [Curation] Predicted Length: ${state.v2CollectedState.playlist_length}, Actual Selection: ${finalTracks.length} `, "background: #ff4757; color: #fff;");
+                } else {
+                    finalMessage = (state.currentLang === 'zh' ? "我试着找了些歌，但没能匹配到合适的。或许我们可以再聊聊你的偏好？" : "I tried searching for music but couldn't find a match. Maybe we can talk more about your preferences?");
                 }
             } else {
-                finalMessage = step1.message || (state.currentLang === 'zh' ? "没找到匹配的旋律，但我依然愿意倾听你的心声。" : "No matching melodies found, but I'm still here to listen.");
+                finalMessage = intentResp.follow_up_question;
+            }
+        } else if (state.aiVersion === 'v1') {
+            // --- Qwen V1 流程 (无状态，纯上下文驱动) ---
+            
+            // 阶段 1: 意图 (完全不依赖 state.v2CollectedState)
+            const intentResp = await getQwenV1Intent(text, state.currentLang);
+
+            if (intentResp.should_trigger_recommendation) {
+                // 阶段 2: 搜索词 (由 AI 结合历史自行推理场景和情绪)
+                const queryResp = await getQwenV1Queries(state.currentLang);
+                
+                // 并行处理搜索逻辑
+                const stages = ['match', 'transition', 'target'];
+                const stageResults = await Promise.all(stages.map(async (stage) => {
+                    const queries = queryResp[stage] || [];
+                    const searchPromises = queries.map(async (q) => {
+                        const data = await searchSpotify(q, 'track', state.userCountry);
+                        console.groupCollapsed(`%c [V1] Spotify API Raw Result [${stage.toUpperCase()}] : "${q}" `, "background: #747d8c; color: #fff; font-weight: bold; border-radius: 4px; padding: 2px 6px;");
+                        console.log("Full Search Object:", data);
+                        console.groupEnd();
+                        // 为 V1 候选打标
+                        return (data?.tracks?.items?.slice(0, 3) || []).map(track => ({ ...track, v1Stage: stage }));
+                    });
+                    const results = await Promise.all(searchPromises);
+                    return results.flat();
+                }));
+
+                const allCandidates = stageResults.flat();
+                
+                if (allCandidates.length > 0) {
+                    const metadata = allCandidates.map((t, i) => {
+                        const stageLabel = t.v1Stage.toUpperCase();
+                        return `[${i}] [${stageLabel}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`;
+                    }).join('\n');
+
+                    // 阶段 3: 策展 (AI 需通过历史上下文感知该选哪些曲目)
+                    const curateResp = await finalizeQwenV1Recommendation(metadata, state.currentLang);
+                    finalMessage = curateResp.message;
+                    finalTracks = curateResp.playlist_plan
+                        .map(p => p.selected_indices)
+                        .flat()
+                        .map(idx => allCandidates[idx])
+                        .filter(t => !!t);
+                } else {
+                    finalMessage = (state.currentLang === 'zh' ? "我试着找了些歌，但没能匹配到合适的线索。" : "I tried searching for music but couldn't find a match in the air.");
+                }
+            } else {
+                finalMessage = intentResp.follow_up_question;
             }
         } else {
-            finalMessage = step1.message;
+            // --- Qwen V0 流程 (经典原始版) ---
+            const step1 = await getQwenRecommendationQueries(text, context, state.currentLang);
+            if (step1.is_recommending && step1.queries && step1.queries.length > 0) {
+                const searchPromises = step1.queries.map(async (query) => {
+                    const data = await searchSpotify(query, 'track', state.userCountry);
+                    console.groupCollapsed(`%c [V0] Spotify API Raw Result : "${query}" `, "background: #7d5fff; color: #fff; border-radius: 4px; padding: 2px 6px;");
+                    console.groupEnd();
+                    return data?.tracks?.items?.slice(0, 4) || [];
+                });
+                const results = await Promise.all(searchPromises);
+                const allCandidates = results.flat();
+
+                if (allCandidates.length > 0) {
+                    const metadata = allCandidates.map((t, i) => `[${i}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`).join('\n');
+                    const finalAiData = await finalizeQwenRecommendation(text, metadata, context, state.currentLang);
+                    finalMessage = finalAiData.message;
+                    if (finalAiData.selected_indices) {
+                        finalTracks = finalAiData.selected_indices.map(idx => allCandidates[idx]).filter(track => !!track);
+                    }
+                } else {
+                    finalMessage = step1.message || (state.currentLang === 'zh' ? "没找到合适的旋律。" : "No matching melodies found.");
+                }
+            } else {
+                finalMessage = step1.message;
+            }
         }
 
         const indicator = document.getElementById(thinkingId);

@@ -33,6 +33,10 @@ export const dom = {
     uiDebugTags: document.getElementById('ui-debug-tags'),
     debugTagsData: document.getElementById('debug-tags-data'),
     debugRawJson: document.getElementById('debug-raw-json'),
+    debugWorkflowSelect: document.getElementById('debug-workflow-select'),
+    debugWorkflowLabel: document.getElementById('debug-workflow-label'),
+    debugAiSearch: document.getElementById('debug-ai-search'),
+    debugAiThinking: document.getElementById('debug-ai-thinking'),
 
     // 用户信息
     userNameEl: document.getElementById('user-name'),
