@@ -222,8 +222,16 @@ export const handleChatSend = async () => {
                     return results.flat();
                 }));
 
-                // 展平所有候选，并生成带阶段标签的元数据供全自动策展
-                const allCandidates = stageResults.flat();
+                // 展平所有候选，并进行 URI 去重
+                const rawCandidates = stageResults.flat();
+                const seenUris = new Set();
+                const allCandidates = [];
+                rawCandidates.forEach(t => {
+                    if (!seenUris.has(t.uri)) {
+                        seenUris.add(t.uri);
+                        allCandidates.push(t);
+                    }
+                });
                 
                 if (allCandidates.length > 0) {
                     const metadata = allCandidates.map((t, i) => {
@@ -274,7 +282,16 @@ export const handleChatSend = async () => {
                     return results.flat();
                 }));
 
-                const allCandidates = stageResults.flat();
+                // 展平所有候选，并进行 URI 去重
+                const rawCandidates = stageResults.flat();
+                const seenUris = new Set();
+                const allCandidates = [];
+                rawCandidates.forEach(t => {
+                    if (!seenUris.has(t.uri)) {
+                        seenUris.add(t.uri);
+                        allCandidates.push(t);
+                    }
+                });
                 
                 if (allCandidates.length > 0) {
                     const metadata = allCandidates.map((t, i) => {

@@ -13,6 +13,8 @@
 ### 核心功能
 
 - **身份与授权解耦**: 实现了 App 用户身份（基于邮箱和标签）与 Spotify 账号的完全解耦。支持在保持 Spotify 登录的同时，独立重置或切换 App 内部的用户偏好。
+- **环境配置覆盖 (Environmental Overrides)**: 在 Debug 面板中提供了灵活的配置入口，支持实时自定义 Spotify Client ID、Cloudflare Worker URL。
+- **本地 Qwen 直连支持**: 允许用户在 Debug 面板输入本地 Qwen API Key。当检测到本地 Key 时，应用将绕过边缘代理，直连 DashScope API，满足开发者调试需求并保证响应速度。
 - **国际化 (i18n)**: 深度集成的中英双语系统，支持流派标签、调试面板及入站流程的实时热切换，并针对中文环境进行了视觉精简（移除了冗长的括号注释）。
 - **主题化**: 全局深色 (Dark) 和浅色 (Light) 主题，通过 CSS 变量驱动，并在 AI 聊天等沉浸式场景中保持一致性。
 - **播放能力管理**: 集成 Web Playback SDK，提供精准的进度控制、多种播放模式，以及强制初始暂停机制以确保纯净的启动体验。
@@ -21,16 +23,17 @@
   - **随机聚合**: 采用 Fisher-Yates 洗牌算法，将多标签检索结果混合，为用户提供高度个性化的启动队列。
   - **按需加载**: 通过“开始播放”按钮触发即时抓取，避免无效的 API 调用。
 - **多版本 AI 疗愈推荐引擎 (Orchestration Framework)**:
+  - **统一 AI 服务层 (`ai-service.js`)**: 抽象了底层模型调用逻辑，自动处理直连与代理模式的路由切换，为各版本引擎提供稳健的通信保障。
   - **V2 (Structured)**: 有状态、多轮对话的结构化引擎。通过维护一个 `collected_state` 来精准追踪用户的场景、当前情绪、目标情绪及曲目偏好。包含意图识别、三阶段搜索 (Match/Transition/Target) 及全自动策展逻辑。
   - **V1 (Stateless)**: 纯上下文驱动的推理引擎。不依赖显式状态机，由 LLM 根据聊天记录自行推断意图并执行三阶段搜索编排。
-  - **V0 (Classic)**: 经典单阶段语义搜索引擎，作为性能对比基准。
+  - **语言一致性**: 优化了各引擎的 Prompt 策略，确保 AI 的对话语种始终与用户的输入语种匹配。
   - **交互增强**: 为 V1 和 V2 提供统一的“全选并替换播放列表”功能，支持用户瞬间体验 AI 生成的情绪流转。
 - **增强型播放队列管理器**:
   - **重复曲目逻辑**: 借助 `localId` 机制，支持列表中存在多首相同歌曲而互不干扰。
   - **无缝排队 (Gapless)**: 后台静默添加曲目，不中断当前听感。
-- **全局安全与调试**:
-  - **Zero-Key Exposure**: 通过 Cloudflare Edge Proxy 隔离所有敏感 API 密钥。
-  - **可视化调试**: 实时在 Debug 面板中渲染当前用户选中的兴趣标签及 AI 决策链。
+- **安全性与调试优化**:
+  - **灵活的安全模型**: 支持 Cloudflare Edge Proxy 的零密钥暴露模式（Zero-Key Exposure），同时也支持开发者本地 Key 直连。
+  - **可视化面板**: 加宽的 Debug 面板支持实时渲染用户兴趣标签及 AI 决策链，并支持“点击外部自动关闭”的便捷交互。
 
 ### 核心模块职责说明
 
@@ -43,11 +46,10 @@
 7. **`src/ui-chat.js`**: AI 聊天交互模块，封装消息气泡渲染、打字效果提示及曲目推荐卡片逻辑。
 8. **`src/ui-search.js`**: 全局搜索管理，通过二级检索能力实现对曲目、专辑、艺术家的精准查询与批量添加逻辑。
 9. **`src/main.js`**: 应用入口总线，负责全局初始化、路由视图切换以及各模块间的事件协调绑定。
-10. **`src/qwen.js`**: 经典 V0 逻辑。支持原始单阶段语义搜索与摘要策略。
-11. **`src/qwen_v1.js`**: 无状态推理逻辑。结合上下文实现自动搜索词生成。
-12. **`src/qwen_v2.js`**: 高级结构化逻辑。管理多轮状态机、场景锁定及全自动策展。
-13. **`src/gemini.js`**: 备选 AI 管道。
-11. **`worker-proxy.js`**: (Cloudflare Worker) 位于全球边缘的代理脚本，负责后端密钥注入与 CORS 跨域治理。
+10. **`src/ai-service.js`**: 统一 AI 调用入口，负责管理 DashScope SDK 的直连逻辑与 Cloudflare 代理逻辑切换。
+11. **`src/qwen_v1.js`**: 无状态推理引擎，根据对话自动生成阶段性搜索关键词。
+12. **`src/qwen_v2.js`**: 结构化编排引擎，支持复杂的意图提取、场景锁定与全自动策展。
+13. **`worker.js`**: (Cloudflare Worker) 位于全球边缘的代理脚本，负责后端密钥注入与跨域治理。
 
 ---
 
@@ -59,23 +61,17 @@ This project is a Web-based music application built on top of the Spotify API. I
 
 ### Core Features
 
-- **Identity & Auth Decoupling**: Fully separates the App's user identity (Email/Tags) from the Spotify account session. Allows users to reset local preferences without affecting their Spotify login status.
-- **Bilingual i18n**: Deeply integrated system for hot-swapping between English and Chinese, sanitized for visual clarity in the Chinese UI by trimming redundant parenthetical explanations.
-- **Tag-Driven Discovery Engine**:
-  - **Dynamic Curation**: Initial playlists are no longer constrained by Spotify history; they are generated on-demand by aggregating top search results across multiple user-selected interest tags.
-  - **Randomized Aggregation**: Implements the Fisher-Yates shuffle algorithm to mix multi-genre results for a fresh start every time.
-  - **On-Demand Loading**: Fetching logic is deferred to the "Start Playing" button interaction to optimize API usage.
-- **Multi-Version AI Therapy Orchestration**:
-  - **V2 (Structured)**: State-aware, multi-turn engine tracking user scenario, current/target emotions, and music preferences via a centralized `collected_state`. Features 3-stage search (Match/Transition/Target) and automated curation.
-  - **V1 (Stateless)**: Pure context-driven inference engine that derives user intent and scenarios directly from chat history without an explicit state machine.
-  - **V0 (Classic)**: Single-stage legacy semantic search, kept as a performance baseline.
-  - **UX Features**: Universal "Select All & Replace Playlist" capability for V1 and V2, enabling instant playback of AI-generated emotional flows.
-- **Robust Playlist Orchestration**:
-  - **Local Persistence**: Uses `localId` to support duplicate track instances within the same queue.
-  - **Gapless Queuing**: Silently adds tracks in the background using the `queueTrack` API.
-- **Enterprise-Grade Security & Debugging**:
-  - **Cloudflare Edge Proxy**: Securely shields `QWEN_API_KEY` and other credentials via edge-side injection (**Zero-Key Exposure**).
-  - **Debug Visibility**: Offers real-time monitoring of selected interest tags and AI decision chains via the Debug Side Panel.
+- **Identity & Auth Decoupling**: Fully separates the App's user identity (Email/Tags) from the Spotify account session.
+- **Environmental Overrides**: New UI inputs in the Debug Panel allow real-time customization of Spotify Client ID and Cloudflare Worker URL.
+- **Direct-to-API Support**: Enables developers to input a local Qwen API Key, allowing the app to bypass the proxy and communicate directly with DashScope for faster debugging.
+- **Tag-Driven Discovery Engine**: Initial playlists are generated on-demand by aggregating top search results across user-selected interest tags.
+- **Multi-Version AI Orchestration**:
+  - **Unified AI service (`ai-service.js`)**: A central gateway that abstracts API routing (Proxy vs. Direct).
+  - **V2 (Structured)**: State-aware engine tracking scenario/emotions via `collected_state`.
+  - **Language Consistency**: Ensures AI responses (messages/follow-ups) match the user's input language.
+- **Improved UX & Debugging**:
+  - **Flexible Security**: Supports both Zero-Key Exposure (via proxy) and Developer-Direct modes.
+  - **Interactive Debug Panel**: Widened layout with "click-outside-to-close" logic and real-time decision chain rendering.
 
 ### Architectural Modules Details
 
@@ -88,8 +84,7 @@ This project is a Web-based music application built on top of the Spotify API. I
 7. **`src/ui-chat.js`**: AI Chat interface module, managing message bubbles, typing indicators, and recommendation cards.
 8. **`src/ui-search.js`**: Global search manager, implementing multi-level retrieval and batch track insertion.
 9. **`src/main.js`**: Application entry point. Orchestrates initialization, view state transitions, and event binding.
-10. **`src/qwen.js`**: Legacy V0 logic. Handles basic semantic search and history summarization.
-11. **`src/qwen_v1.js`**: Stateless inference logic. Generates search queries based on raw chat context.
-12. **`src/qwen_v2.js`**: Advanced structured logic. Manages multi-round state machines, scenario-locking, and automated curation.
-13. **`src/gemini.js`**: Alternative AI pipeline.
-11. **`worker-proxy.js`**: (Cloudflare Worker) Edge-deployed script for secure credential injection and CORS management.
+10. **`src/ai-service.js`**: Unified AI gateway handling routing between Direct API and Cloudflare Proxy.
+11. **`src/qwen_v1.js`**: Stateless inference logic for context-aware query generation.
+12. **`src/qwen_v2.js`**: State-aware orchestration tracking multi-turn user intent.
+13. **`worker.js`**: (Cloudflare Worker) Edge proxy for credential injection and CORS governance.

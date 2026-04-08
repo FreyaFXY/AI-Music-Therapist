@@ -1,4 +1,5 @@
 import { config } from "./config.js";
+import { fetchChatCompletion, extractJson } from "./ai-service.js";
 
 // 会话配置
 const ENABLE_COMPRESSION = true;
@@ -7,33 +8,6 @@ const DEBUG_MESSAGES = true;
 
 // 会话历史记录缓存 (V1 流程使用)
 let messages = [];
-
-/**
- * 核心：手动实现的 Chat Completion 请求
- */
-export async function fetchChatCompletion(model, chatMessages, temperature = 0.7) {
-    const url = config.cloudflareProxyUrl.replace(/\/$/, '') + '/chat/completions';
-
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer Cloudflare-Managed-Secret'
-        },
-        body: JSON.stringify({
-            model: model,
-            messages: chatMessages,
-            temperature: temperature
-        })
-    });
-
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-}
 
 /**
  * 控制台聊天记录可视化辅助函数
@@ -61,24 +35,11 @@ function logIntentCheck(prompt, qwenResult) {
 /**
  * 重置 V1 聊天历史
  */
+/**
+ * 重置 V0/V1 聊天历史
+ */
 export function clearQwenHistory() {
     messages = [];
-}
-
-/**
- * 鲁棒性 JSON 提取辅助函数
- */
-export function extractJson(text) {
-    try {
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            return JSON.parse(jsonMatch[0]);
-        }
-        return JSON.parse(text);
-    } catch (err) {
-        console.error("JSON Parse Error on text:", text);
-        throw err;
-    }
 }
 
 /**
@@ -108,8 +69,8 @@ export async function summarizeHistory(messagesToSummarize, lang) {
 export async function getQwenRecommendationQueries(prompt, context = "", lang = "en") {
     try {
         const systemPrompt = lang === "zh"
-            ? "你是一位专业的音乐疗护专家。判断用户是否需要音乐推荐。\n\n严格 JSON 回复：\n{\"is_recommending\": 布尔值, \"message\": \"如果不推荐，请在此直接返回感性的对话内容；如果推荐，请留空\", \"queries\": [\"搜索词1\", \"搜索词2\"] (若推荐则提供3个，否则为空)}。"
-            : "You are a music therapy expert. Determine if the user needs music recommendations.\n\nRespond ONLY in JSON: {\"is_recommending\": boolean, \"message\": \"warm response if NOT recommending\", \"queries\": [\"query1\", \"query2\"] (max 3 if recommending, else empty)}.";
+            ? "你是一位专业的音乐疗护专家。判断用户是否需要音乐推荐。\n\n严格 JSON 回复：\n{\"is_recommending\": 布尔值, \"message\": \"如果不推荐，请在此直接返回感性的对话内容；如果推荐，请留空\", \"queries\": [\"搜索词1\", \"搜索词2\"] (若推荐则提供3个，否则为空)}。\n\n**重要：语言一致性**。输出文案必须与用户输入的语言保持一致。"
+            : "You are a music therapy expert. Determine if the user needs music recommendations.\n\nRespond ONLY in JSON: {\"is_recommending\": boolean, \"message\": \"warm response if NOT recommending\", \"queries\": [\"query1\", \"query2\"] (max 3 if recommending, else empty)}.\n\n**IMPORTANT**: Always respond in the same language as the user input.";
 
         const fullPrompt = context ? `[User Listening: ${context}]\n${prompt}` : prompt;
 
@@ -148,8 +109,8 @@ export async function getQwenRecommendationQueries(prompt, context = "", lang = 
 export async function finalizeQwenRecommendation(prompt, searchResultsMetadata, context = "", lang = "en") {
     try {
         const baseSystem = lang === "zh"
-            ? "你是一位富有同理心的音乐疗养策展专家。请挑选 3 个曲目索引并返回温馨的回复。\n\n严格回复 JSON：{\"message\": \"对话文本\", \"selected_indices\": [索引]}。"
-            : "You are an empathetic music therapy curator. Select the top 3 tracks. Respond ONLY in JSON: {\"message\": \"Your warm response text\", \"selected_indices\": [selected indices, max 3]}.";
+            ? "你是一位富有同理心的音乐疗养策展专家。请挑选 3 个曲目索引并返回温馨的回复。\n\n严格回复 JSON：{\"message\": \"对话文本\", \"selected_indices\": [索引]}。\n\n**重要：语言一致性**。输出文案必须与用户输入的语言保持一致。"
+            : "You are an empathetic music therapy curator. Select the top 3 tracks. Respond ONLY in JSON: {\"message\": \"Your warm response text\", \"selected_indices\": [selected indices, max 3]}.\n\n**IMPORTANT**: Always respond in the same language as the user input.";
 
         const searchContext = `[Search Results Candidates]:\n${searchResultsMetadata}`;
         messages.push({ role: "user", content: prompt });

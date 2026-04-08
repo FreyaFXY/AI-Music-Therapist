@@ -47,7 +47,18 @@ export const state = {
         playlist_length: 6,
         music_preferences: [],
         language_preference: [] // 将根据初始化逻辑填充 [interaction_lang, ui_lang]
-    }
+    },
+    // AI 生成参数设置
+    qwenTempSettings: {
+        phase1: 0.7,
+        phase2: 0.7,
+        phase3: 0.7
+    },
+    
+    // 环境配置覆盖 (Debug 面板设置)
+    localQwenApiKey: localStorage.getItem('app_local_qwen_key') || "",
+    customCloudflareUrl: localStorage.getItem('app_custom_cloudflare_url') || "",
+    customSpotifyClientId: localStorage.getItem('app_custom_spotify_client_id') || ""
 };
 
 // 图标预设 (搬迁至 state 以便全局复用)

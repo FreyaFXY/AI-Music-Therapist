@@ -1,57 +1,11 @@
 import { config } from "./config.js";
+import { state } from "./state.js";
+import { fetchChatCompletion, extractJson } from "./ai-service.js";
 
 // V2 独立历史记录
 let messagesV2 = [];
 const ENABLE_COMPRESSION = true;
 const COMPRESSION_THRESHOLD = 12;
-
-/**
- * 内部工具：手动实现的 Chat Completion 请求
- * 独立维护，确保 V2 流程不依赖 qwen.js
- */
-async function fetchChatCompletion(model, chatMessages, temperature = 0.7) {
-    const url = config.cloudflareProxyUrl.replace(/\/$/, '') + '/chat/completions';
-
-    const { state } = await import("./state.js");
-
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer Cloudflare-Managed-Secret'
-        },
-        body: JSON.stringify({
-            model: model,
-            messages: chatMessages,
-            temperature: temperature,
-            enable_search: state.enableAiSearch,
-            enable_thinking: state.enableAiThinking
-        })
-    });
-
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-}
-
-/**
- * 内部工具：鲁棒性 JSON 提取
- */
-function extractJson(text) {
-    try {
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            return JSON.parse(jsonMatch[0]);
-        }
-        return JSON.parse(text);
-    } catch (err) {
-        console.error("JSON Parse Error on text:", text);
-        throw err;
-    }
-}
 
 /**
  * 内部工具：历史记录摘要压缩
@@ -77,8 +31,9 @@ async function summarizeHistory(messagesToSummarize, lang) {
 /**
  * 调试日志封装
  */
-function logV2Phase(phaseName, request, response) {
+function logV2Phase(phaseName, systemPrompt, request, response) {
     console.groupCollapsed(`%c Qwen V2 - ${phaseName} `, "background: #1e90ff; color: #fff; font-weight: bold; padding: 2px 6px; border-radius: 4px;");
+    console.log("%cSystem Prompt:", "color: #ffa502; font-weight: bold;", systemPrompt);
     console.log("%cRequest:", "color: #1e90ff; font-weight: bold;", request);
     console.log("%cResponse (JSON):", "color: #2ed573; font-weight: bold;", response);
     console.groupEnd();
@@ -96,12 +51,16 @@ export async function getQwenV2Intent(userInput, collectedState, round, lang = "
 
 # Data Dictionary (Output JSON)
 - is_complete (boolean): scenario, current_emotion, target_emotion 均有明确值时为 true。
-- should_trigger_recommendation (boolean): 是否应立即开始生成音乐。即使信息不全，若需求急迫也应设为 true。
+- should_trigger_recommendation (boolean): 是否应立即开始生成音乐。(当前对话轮次: ${round})
+  * 如果信息已集齐，设为 true。
+  * 如果信息尚不完全：仅在对话轮次 round > 2 且用户表现出急迫需求时，才允许设为 true；否则应设为 false 并继续追问。
 - missing_required_fields (string[]): 缺失的必要特征(scenario, current_emotion, target_emotion)。
 - follow_up_question (string|null): 不推荐时生成的追问或安抚。
 - collected_state (object): 包含场景、情绪、偏好等字段。
 
-**严格约束：** 只能返回 JSON。
+**严格约束：** 
+1. 只能返回 JSON。
+2. **语言一致性**：\`follow_up_question\` 必须与 \`userInput\` 的语言保持一致。用户说英文你就回英文，用户说中文你就回中文，以用户实际语种为准。
 示例结构：
 {
   "is_complete": false,
@@ -117,12 +76,12 @@ export async function getQwenV2Intent(userInput, collectedState, round, lang = "
         { role: "system", content: systemPrompt },
         ...messagesV2,
         { role: "user", content: JSON.stringify(requestBody) }
-    ], 0.3);
+    ], state.qwenTempSettings.phase1);
 
     const rawContent = data.choices[0].message.content.trim();
     const result = extractJson(rawContent);
 
-    logV2Phase("Phase 1: Intent & Trigger", requestBody, result);
+    logV2Phase("Phase 1: Intent & Trigger", systemPrompt, requestBody, result);
 
     // 更新全局历史记录
     messagesV2.push({ role: "user", content: userInput });
@@ -173,10 +132,10 @@ export async function getQwenV2Queries(collectedState, lang = "zh") {
         ...messagesV2,
         { role: "system", content: systemPrompt },
         { role: "user", content: `Total length is ${totalLength}. Generate specific track queries per stage.` }
-    ], 0.3);
+    ], state.qwenTempSettings.phase2);
 
     const result = extractJson(data.choices[0].message.content.trim());
-    logV2Phase("Phase 2: Grouped Query Generation", requestBody, result);
+    logV2Phase("Phase 2: Grouped Query Generation", systemPrompt, requestBody, result);
     return result;
 }
 
@@ -197,7 +156,11 @@ export async function finalizeQwenV2Recommendation(collectedState, candidates, l
 2. **结构化选择**：
    - 必须从提供的候选列表中选择最符合各阶段意图的曲目。
    - 建议数量分配（参考比例）：Match (30%), Transition (40%), Target (30%)。例如总长为 6 时分配为 2/2/2，总长为 5 时分配为 2/1/2。
-3. 只能返回 JSON。
+3. **去重与多样性**：
+   - 绝对禁止重复选择：即使列表中出现了相同的曲目，在该歌单中也只能选择其中一个 index，严禁同一首歌出现两次。
+   - 艺人分散度：尽量避免一个歌单中大部分歌曲来自同一艺人。
+4. **重要：语言一致性**。输出的 \`message\` 文案必须与用户在对话历史中使用的主要语言保持一致。
+5. 只能返回 JSON。
 
 # Data Dictionary (Output JSON)
 - message (string): 解释你为何如此排布的治愈感文案。
@@ -213,12 +176,12 @@ export async function finalizeQwenV2Recommendation(collectedState, candidates, l
         ...messagesV2,
         { role: "system", content: systemPrompt },
         { role: "user", content: `Total length required: ${totalLength}. Candidates:\n${candidates}\n\nPlease curate exactly ${totalLength} songs.` }
-    ], 0.7);
+    ], state.qwenTempSettings.phase3);
 
     const rawContent = data.choices[0].message.content.trim();
     const result = extractJson(rawContent);
 
-    logV2Phase("Phase 3: Curating (Target Length: " + totalLength + ")", requestBody, result);
+    logV2Phase("Phase 3: Curating (Target Length: " + totalLength + ")", systemPrompt, requestBody, result);
 
     // 将策展的寄语也加入对话历史
     messagesV2.push({ role: "assistant", content: result.message });

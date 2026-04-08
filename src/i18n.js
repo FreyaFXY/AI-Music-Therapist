@@ -60,6 +60,12 @@ export const dict = {
     debugProfile: "Spotify 账号信息",
     debugTags: "选择的兴趣标签",
     noTags: "尚未选择标签",
+    debugLLMSettings: "基于 LLM 的推荐设置",
+    debugSpotifyClientId: "Spotify Client ID",
+    debugQwenApiKey: "Local Qwen API Key",
+    debugWorkerUrl: "Cloudflare Worker URL",
+    debugQwenKeyPlaceholder: "默认走代理，填写则直连 (注意安全)",
+    debugDefaultPlaceholder: "默认使用系统预设",
     // 入站流程
     emailTitle: "用户登录",
     emailLabel: "电子邮箱",
@@ -151,6 +157,12 @@ export const dict = {
     debugProfile: "Spotify Profile Info",
     debugTags: "Selected Interest Tags",
     noTags: "No tags selected",
+    debugLLMSettings: "LLM-Based Recommendation Settings",
+    debugSpotifyClientId: "Spotify Client ID",
+    debugQwenApiKey: "Local Qwen API Key",
+    debugWorkerUrl: "Cloudflare Worker URL",
+    debugQwenKeyPlaceholder: "Bypass proxy if filled (Security Risk)",
+    debugDefaultPlaceholder: "Using system default",
     // Onboarding
     emailTitle: "User Login",
     emailLabel: "Email Address",
@@ -274,9 +286,17 @@ export function updateUI(state, dom, callbacks = {}) {
   // Debug 面板双语
   if (dom.uiDebugTitle) dom.uiDebugTitle.textContent = d.debugTitle;
   if (dom.uiDebugProfile) dom.uiDebugProfile.textContent = d.debugProfile;
+  if (dom.uiDebugLLMSettings || (dom.uiDebugLLMSettings = document.getElementById('ui-debug-llm-settings'))) dom.uiDebugLLMSettings.textContent = d.debugLLMSettings;
 
-  const uiDebugTags = dom.uiDebugTags || (dom.uiDebugTags = document.getElementById('ui-debug-tags'));
-  if (uiDebugTags) uiDebugTags.textContent = d.debugTags;
+  if (dom.uiDebugTags || (dom.uiDebugTags = document.getElementById('ui-debug-tags'))) dom.uiDebugTags.textContent = d.debugTags;
+
+  if (dom.uiDebugSpotifyIdLabel) dom.uiDebugSpotifyIdLabel.textContent = d.debugSpotifyClientId;
+  if (dom.uiDebugQwenKeyLabel) dom.uiDebugQwenKeyLabel.textContent = d.debugQwenApiKey;
+  if (dom.uiDebugWorkerUrlLabel) dom.uiDebugWorkerUrlLabel.textContent = d.debugWorkerUrl;
+
+  if (dom.debugLocalQwenKey) dom.debugLocalQwenKey.placeholder = d.debugQwenKeyPlaceholder;
+  if (dom.debugCustomCloudflareUrl) dom.debugCustomCloudflareUrl.placeholder = d.debugDefaultPlaceholder;
+  if (dom.debugCustomSpotifyClientId) dom.debugCustomSpotifyClientId.placeholder = d.debugDefaultPlaceholder;
 
   // 入站流程翻译
   if (dom.uiEmailTitle || (dom.uiEmailTitle = document.getElementById('ui-email-title'))) dom.uiEmailTitle.textContent = d.emailTitle;

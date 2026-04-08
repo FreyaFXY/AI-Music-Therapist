@@ -15,6 +15,7 @@ import {
     finalizeBatchAdd,
     renderSearchAlbums
 } from './ui-search.js';
+import { config } from './config.js';
 
 // --- 初始化与核心逻辑 ---
 
@@ -139,6 +140,17 @@ function showPlayerView() {
  * 流程：Spotify Login -> Email -> Genre -> Disclaimer -> Player
  */
 async function checkOnboardingStatus() {
+    // 只要有 token 就尝试同步一次用户信息到 Debug 面板
+    if (getAccessToken()) {
+        try {
+            const profile = await getUserProfile();
+            renderUserProfile(profile);
+            if (profile && profile.country) state.userCountry = profile.country;
+        } catch (e) {
+            console.warn("Proactive profile sync failed:", e);
+        }
+    }
+
     const savedEmail = localStorage.getItem('app_user_email');
     const savedTags = localStorage.getItem('app_user_tags');
     const disclaimerAccepted = localStorage.getItem('app_disclaimer_accepted') === 'true';
@@ -459,12 +471,24 @@ function bindEvents() {
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
         applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
     });
-    dom.debugToggleBtn.addEventListener('click', () => {
-        dom.debugView.classList.remove('hidden');
-        renderDebugTags(); // 确保打开时渲染
+    dom.debugToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 防止冒泡触发全局关闭逻辑
+        dom.debugView.classList.toggle('hidden');
+        if (!dom.debugView.classList.contains('hidden')) {
+            renderDebugTags();
+        }
     });
     dom.closeDebugBtn.addEventListener('click', () => {
         dom.debugView.classList.add('hidden');
+    });
+
+    // 点击外部关闭调试面板
+    document.addEventListener('click', (e) => {
+        if (!dom.debugView.classList.contains('hidden') && 
+            !dom.debugView.contains(e.target) && 
+            !dom.debugToggleBtn.contains(e.target)) {
+            dom.debugView.classList.add('hidden');
+        }
     });
 
     if (dom.debugWorkflowSelect) {
@@ -509,6 +533,59 @@ function bindEvents() {
         dom.debugAiThinking.addEventListener('change', (e) => {
             state.enableAiThinking = e.target.checked;
             console.log(`[Config] AI Thinking set to: ${state.enableAiThinking}`);
+        });
+    }
+
+    // 温度系数滑动选择器事件绑定
+    if (dom.tempPhase1) {
+        dom.tempPhase1.value = state.qwenTempSettings.phase1;
+        dom.tempV1Label.textContent = state.qwenTempSettings.phase1;
+        dom.tempPhase1.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state.qwenTempSettings.phase1 = val;
+            dom.tempV1Label.textContent = val;
+        });
+    }
+    if (dom.tempPhase2) {
+        dom.tempPhase2.value = state.qwenTempSettings.phase2;
+        dom.tempV2Label.textContent = state.qwenTempSettings.phase2;
+        dom.tempPhase2.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state.qwenTempSettings.phase2 = val;
+            dom.tempV2Label.textContent = val;
+        });
+    }
+    if (dom.tempPhase3) {
+        dom.tempPhase3.value = state.qwenTempSettings.phase3;
+        dom.tempV3Label.textContent = state.qwenTempSettings.phase3;
+        dom.tempPhase3.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state.qwenTempSettings.phase3 = val;
+            dom.tempV3Label.textContent = val;
+        });
+    }
+
+    // 环境配置覆盖事件绑定
+    if (dom.debugLocalQwenKey) {
+        dom.debugLocalQwenKey.value = state.localQwenApiKey;
+        dom.debugLocalQwenKey.addEventListener('input', (e) => {
+            state.localQwenApiKey = e.target.value.trim();
+            localStorage.setItem('app_local_qwen_key', state.localQwenApiKey);
+        });
+    }
+    if (dom.debugCustomCloudflareUrl) {
+        dom.debugCustomCloudflareUrl.value = config.cloudflareProxyUrl;
+        dom.debugCustomCloudflareUrl.addEventListener('input', (e) => {
+            state.customCloudflareUrl = e.target.value.trim();
+            localStorage.setItem('app_custom_cloudflare_url', state.customCloudflareUrl);
+        });
+    }
+    if (dom.debugCustomSpotifyClientId) {
+        dom.debugCustomSpotifyClientId.value = config.clientId;
+        dom.debugCustomSpotifyClientId.addEventListener('input', (e) => {
+            state.customSpotifyClientId = e.target.value.trim();
+            localStorage.setItem('app_custom_spotify_client_id', state.customSpotifyClientId);
+            console.warn("[Config] Spotify Client ID modified. Page reload required for full effect.");
         });
     }
 
@@ -655,6 +732,18 @@ async function init() {
         if (dom.debugAiThinking) {
             state.enableAiThinking = dom.debugAiThinking.checked;
             console.log(`[Init] Sync AI Thinking: ${state.enableAiThinking}`);
+        }
+        if (dom.tempPhase1) {
+            state.qwenTempSettings.phase1 = parseFloat(dom.tempPhase1.value);
+            dom.tempV1Label.textContent = state.qwenTempSettings.phase1;
+        }
+        if (dom.tempPhase2) {
+            state.qwenTempSettings.phase2 = parseFloat(dom.tempPhase2.value);
+            dom.tempV2Label.textContent = state.qwenTempSettings.phase2;
+        }
+        if (dom.tempPhase3) {
+            state.qwenTempSettings.phase3 = parseFloat(dom.tempPhase3.value);
+            dom.tempV3Label.textContent = state.qwenTempSettings.phase3;
         }
 
         // 在检查入站状态前，先尝试并同步渲染 Debug 面板中的用户信息

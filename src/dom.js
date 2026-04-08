@@ -37,6 +37,18 @@ export const dom = {
     debugWorkflowLabel: document.getElementById('debug-workflow-label'),
     debugAiSearch: document.getElementById('debug-ai-search'),
     debugAiThinking: document.getElementById('debug-ai-thinking'),
+    tempPhase1: document.getElementById('temp-phase1'),
+    tempPhase2: document.getElementById('temp-phase2'),
+    tempPhase3: document.getElementById('temp-phase3'),
+    tempV1Label: document.getElementById('temp-v1-label'),
+    tempV2Label: document.getElementById('temp-v2-label'),
+    tempV3Label: document.getElementById('temp-v3-label'),
+    debugLocalQwenKey: document.getElementById('debug-local-qwen-key'),
+    debugCustomCloudflareUrl: document.getElementById('debug-custom-cloudflare-url'),
+    debugCustomSpotifyClientId: document.getElementById('debug-custom-spotify-client-id'),
+    uiDebugSpotifyIdLabel: document.getElementById('ui-debug-spotify-id-label'),
+    uiDebugQwenKeyLabel: document.getElementById('ui-debug-qwen-key-label'),
+    uiDebugWorkerUrlLabel: document.getElementById('ui-debug-worker-url-label'),
 
     // 用户信息
     userNameEl: document.getElementById('user-name'),
@@ -125,5 +137,6 @@ export const dom = {
     uiDupDesc: document.getElementById('ui-dup-desc'),
     uiChatTitle: document.getElementById('ui-chat-title'),
     uiDebugTitle: document.getElementById('ui-debug-title'),
-    uiDebugProfile: document.getElementById('ui-debug-profile')
+    uiDebugProfile: document.getElementById('ui-debug-profile'),
+    uiDebugLLMSettings: document.getElementById('ui-debug-llm-settings')
 };
