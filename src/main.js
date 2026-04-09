@@ -520,6 +520,13 @@ function bindEvents() {
                 const { clearQwenHistory } = await import("./qwen.js");
                 clearQwenHistory();
             }
+
+            // 同步 URL (可选，增强体验)
+            const newPath = window.location.pathname.replace(/\/(v0|v1|v2)\/?$/, '') + '/' + version + '/';
+            if (window.location.pathname !== newPath && !window.location.pathname.includes('localhost')) {
+                // 仅在非本地环境或特定路径下尝试同步，防止开发环境问题
+                // history.pushState(null, '', newPath); 
+            }
         });
     }
 
@@ -688,9 +695,28 @@ function bindEvents() {
         if (ps) await seekTo(Math.min(ps.duration, ps.position + 15000));
     });
 }
+// --- 路由与版本检测 ---
+
+/**
+ * 从 URL 路径检测 AI 版本 (例如 /v1 或 /v2)
+ */
+function detectVersionFromUrl() {
+    const path = window.location.pathname;
+    if (path.endsWith('/v1') || path.endsWith('/v1/')) {
+        state.aiVersion = 'v1';
+    } else if (path.endsWith('/v2') || path.endsWith('/v2/')) {
+        state.aiVersion = 'v2';
+    } else if (path.endsWith('/v0') || path.endsWith('/v0/')) {
+        state.aiVersion = 'v0';
+    }
+    console.log(`[Router] Detected AI Version from URL: ${state.aiVersion}`);
+}
 
 // 入口点
 async function init() {
+    // 优先从 URL 检测版本
+    detectVersionFromUrl();
+
     if (window.opener && (window.location.search.includes('code=') || window.location.search.includes('error='))) {
         const success = await handleRedirectCallback();
         if (success) window.opener.postMessage('spotify-login-success', window.location.origin);
@@ -722,8 +748,8 @@ async function init() {
     if (token) {
         // 同步工作流模式与高级 AI 选项
         if (dom.debugWorkflowSelect) {
-            state.aiVersion = dom.debugWorkflowSelect.value;
-            console.log(`[Init] Sync AI Engine version: ${state.aiVersion}`);
+            dom.debugWorkflowSelect.value = state.aiVersion;
+            console.log(`[Init] Sync AI UI to version: ${state.aiVersion}`);
         }
         if (dom.debugAiSearch) {
             state.enableAiSearch = dom.debugAiSearch.checked;
