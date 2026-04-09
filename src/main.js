@@ -702,21 +702,19 @@ function bindEvents() {
  */
 function detectVersionFromUrl() {
     const path = window.location.pathname;
-    if (path.endsWith('/v1') || path.endsWith('/v1/')) {
+    // 使用正则匹配 /v1/ 或 /v1$ 等情况，更严谨
+    if (/\/v1(\/|$)/.test(path)) {
         state.aiVersion = 'v1';
-    } else if (path.endsWith('/v2') || path.endsWith('/v2/')) {
+    } else if (/\/v2(\/|$)/.test(path)) {
         state.aiVersion = 'v2';
-    } else if (path.endsWith('/v0') || path.endsWith('/v0/')) {
+    } else if (/\/v0(\/|$)/.test(path)) {
         state.aiVersion = 'v0';
     }
-    console.log(`[Router] Detected AI Version from URL: ${state.aiVersion}`);
+    console.log(`[Router] Final AI Version for this session: ${state.aiVersion} (Path: ${path})`);
 }
 
 // 入口点
 async function init() {
-    // 优先从 URL 检测版本
-    detectVersionFromUrl();
-
     if (window.opener && (window.location.search.includes('code=') || window.location.search.includes('error='))) {
         const success = await handleRedirectCallback();
         if (success) window.opener.postMessage('spotify-login-success', window.location.origin);
@@ -786,6 +784,7 @@ async function init() {
 }
 
 // 启动
+detectVersionFromUrl(); // 1. 优先检测版本
 applyTheme(localStorage.getItem('app_ui_theme') || 'dark');
 updateUI(state, dom, { 
     updatePlayModeUI, 
@@ -794,6 +793,6 @@ updateUI(state, dom, {
     renderGenreChips,
     renderDebugTags // 传给 updateUI
 });
-bindEvents();
-init();
+bindEvents(); // 2. 绑定事件（此时 state.aiVersion 已经是检测后的值）
+init();       // 3. 执行其余初始化
 renderDebugTags(); // 脚本加载时也尝试初次渲染
