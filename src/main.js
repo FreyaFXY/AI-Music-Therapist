@@ -552,8 +552,11 @@ function bindEvents() {
             renderGenreChips,
             renderScenarioChips,
             renderCurrentEmotionChips,
-            renderTargetEmotionChips
+            renderTargetEmotionChips,
+            renderDebugTags
         });
+        // 关键：语言切换后，同步刷新正在显示的 AI 状态监控面板
+        refreshStateMonitor();
     });
 
     // 授权
