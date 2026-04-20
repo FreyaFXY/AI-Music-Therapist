@@ -7,7 +7,7 @@ import { state, icons } from './state.js';
 import { dom } from './dom.js';
 import { updateUI, dict } from './i18n.js';
 import { renderTrackList, onPlayerStateChange, updatePlayModeUI, applyPlayModeToSpotify, formatTime } from './ui-player.js';
-import { handleChatSend, hideAiChat, showAiChat } from './ui-chat.js';
+import { handleChatSend, hideAiChat, showAiChat, registerViewActions, refreshStateMonitor, initChatWelcomeMonitor } from './ui-chat.js';
 import {
     executeGlobalSearch,
     clearBatchSelection,
@@ -94,7 +94,11 @@ function showLoginView() {
 }
 
 function hideAllViews() {
-    [dom.emailView, dom.genreView, dom.disclaimerView, dom.loginView, dom.playerView].forEach(v => {
+    [
+        dom.emailView, dom.genreView, dom.scenarioView, 
+        dom.currentEmotionView, dom.targetEmotionView, dom.playlistLengthView,
+        dom.disclaimerView, dom.loginView, dom.playerView
+    ].forEach(v => {
         if (v) {
             v.classList.add('hidden');
             v.classList.remove('active');
@@ -123,7 +127,48 @@ function showGenreView() {
     if (dom.genreView) {
         dom.genreView.classList.remove('hidden');
         dom.genreView.classList.add('active');
-        renderGenreChips();
+        updateUI(state, dom, { renderGenreChips, renderScenarioChips, renderCurrentEmotionChips, renderTargetEmotionChips, renderDebugTags });
+    }
+}
+
+function showScenarioView() {
+    hideAllViews();
+    if (dom.scenarioView) {
+        dom.scenarioView.classList.remove('hidden');
+        dom.scenarioView.classList.add('active');
+        updateUI(state, dom, { renderGenreChips, renderScenarioChips, renderCurrentEmotionChips, renderTargetEmotionChips, renderDebugTags });
+    }
+}
+
+function showCurrentEmotionView() {
+    hideAllViews();
+    if (dom.currentEmotionView) {
+        dom.currentEmotionView.classList.remove('hidden');
+        dom.currentEmotionView.classList.add('active');
+        updateUI(state, dom, { renderGenreChips, renderScenarioChips, renderCurrentEmotionChips, renderTargetEmotionChips, renderDebugTags });
+    }
+}
+
+function showTargetEmotionView() {
+    hideAllViews();
+    if (dom.targetEmotionView) {
+        dom.targetEmotionView.classList.remove('hidden');
+        dom.targetEmotionView.classList.add('active');
+        updateUI(state, dom, { renderGenreChips, renderScenarioChips, renderCurrentEmotionChips, renderTargetEmotionChips, renderDebugTags });
+    }
+}
+
+function showPlaylistLengthView() {
+    hideAllViews();
+    if (dom.playlistLengthView) {
+        dom.playlistLengthView.classList.remove('hidden');
+        dom.playlistLengthView.classList.add('active');
+        // 同步当前状态到 UI
+        if (dom.playlistLengthSlider) {
+            dom.playlistLengthSlider.value = state.v2CollectedState.playlist_length || 6;
+            if (dom.playlistLengthValue) dom.playlistLengthValue.textContent = dom.playlistLengthSlider.value;
+        }
+        updateUI(state, dom, { renderGenreChips, renderScenarioChips, renderCurrentEmotionChips, renderTargetEmotionChips, renderDebugTags });
     }
 }
 
@@ -157,17 +202,15 @@ async function checkOnboardingStatus() {
     
     if (!savedEmail) {
         showEmailView();
-    } else if (!savedTags || JSON.parse(savedTags).length === 0) {
-        // 如果没有 tags 或 tags 为空数组，刷新后仍显示流派选择
-        state.userEmail = savedEmail;
-        showGenreView();
     } else if (!disclaimerAccepted) {
         state.userEmail = savedEmail;
-        state.userTags = JSON.parse(savedTags);
+        state.userTags = savedTags ? JSON.parse(savedTags) : [];
+        state.v2CollectedState.music_preferences = [...state.userTags]; // 同步到 V2
         showDisclaimerView();
     } else {
         state.userEmail = savedEmail;
-        state.userTags = JSON.parse(savedTags);
+        state.userTags = savedTags ? JSON.parse(savedTags) : [];
+        state.v2CollectedState.music_preferences = [...state.userTags]; // 同步到 V2
         await startPlaybackApp();
     }
 }
@@ -183,41 +226,184 @@ function renderGenreChips() {
     if (!dom.genreContainer) return;
     dom.genreContainer.innerHTML = '';
     
-    GENRES.forEach(genre => {
+    // 合并静态列表与当前 state 中已有的 ad-hoc 标签
+    const currentTags = state.v2CollectedState.music_preferences || [];
+    const allOptions = Array.from(new Set([...GENRES, ...currentTags, ...state.userTags]));
+
+    allOptions.forEach(genre => {
         const chip = document.createElement('div');
         chip.className = 'genre-chip';
-        if (state.userTags.includes(genre)) chip.classList.add('selected');
+        // V2 优先使用 music_preferences，V1/V0 使用 userTags
+        const isSelected = state.aiVersion === 'v2' 
+            ? state.v2CollectedState.music_preferences.includes(genre)
+            : state.userTags.includes(genre);
+
+        if (isSelected) chip.classList.add('selected');
         
-        // 使用 i18n 字典中的翻译名
         const d = dict[state.currentLang];
         chip.textContent = d.genres[genre] || genre;
         
         chip.addEventListener('click', () => {
-            if (state.userTags.includes(genre)) {
-                state.userTags = state.userTags.filter(t => t !== genre);
-                chip.classList.remove('selected');
+            if (state.aiVersion === 'v2') {
+                if (state.v2CollectedState.music_preferences.includes(genre)) {
+                    state.v2CollectedState.music_preferences = state.v2CollectedState.music_preferences.filter(t => t !== genre);
+                    chip.classList.remove('selected');
+                } else {
+                    state.v2CollectedState.music_preferences.push(genre);
+                    chip.classList.add('selected');
+                }
             } else {
-                state.userTags.push(genre);
-                chip.classList.add('selected');
+                if (state.userTags.includes(genre)) {
+                    state.userTags = state.userTags.filter(t => t !== genre);
+                    chip.classList.remove('selected');
+                } else {
+                    state.userTags.push(genre);
+                    chip.classList.add('selected');
+                }
             }
             updateGenreNextBtn();
-            renderDebugTags(); // 实时同步到 Debug 面板
+            renderDebugTags();
         });
         
         dom.genreContainer.appendChild(chip);
     });
     updateGenreNextBtn();
-    renderDebugTags(); // 初始渲染
+    renderDebugTags();
 }
 
 function updateGenreNextBtn() {
     if (!dom.genreNextBtn) return;
-    if (state.userTags.length >= 3) {
+    const currentTags = state.aiVersion === 'v2' ? state.v2CollectedState.music_preferences : state.userTags;
+    if (currentTags.length >= 3) {
         dom.genreNextBtn.disabled = false;
         dom.genreNextBtn.classList.remove('disabled');
     } else {
         dom.genreNextBtn.disabled = true;
         dom.genreNextBtn.classList.add('disabled');
+    }
+}
+
+const SCENARIOS = ["Home", "Office", "Commuting", "Gym", "Outdoors", "Cafe", "Bedtime", "Studying", "Driving", "Yoga/Meditation", "Party", "Walking", "Working Out", "Cooking", "Gaming"];
+const EMOTIONS = ["Stress", "Tired", "Happy", "Sad", "Anxious", "Calm", "Angry", "Bored", "Lonely", "Excited", "Peaceful", "Frustrated", "Melancholy", "Energetic", "Neutral"];
+const TARGETS = ["Focus", "Relax", "Energy", "Healing", "Sleep", "Joy", "Inspiration", "Confidence", "Motivation", "Comfort", "Creativity", "Euphoria", "Tranquility"];
+
+function renderScenarioChips() {
+    if (!dom.scenarioContainer) return;
+    dom.scenarioContainer.innerHTML = '';
+    const d = dict[state.currentLang];
+    
+    const currentScenarios = state.v2CollectedState.scenario || [];
+    const allOptions = Array.from(new Set([...SCENARIOS, ...currentScenarios]));
+
+    allOptions.forEach(item => {
+        const chip = document.createElement('div');
+        chip.className = 'genre-chip';
+        if (state.v2CollectedState.scenario.includes(item)) chip.classList.add('selected');
+        chip.textContent = d.scenarios[item] || item;
+        
+        chip.addEventListener('click', () => {
+            if (state.v2CollectedState.scenario.includes(item)) {
+                state.v2CollectedState.scenario = state.v2CollectedState.scenario.filter(s => s !== item);
+                chip.classList.remove('selected');
+            } else {
+                state.v2CollectedState.scenario.push(item);
+                chip.classList.add('selected');
+            }
+            updateScenarioNextBtn();
+        });
+        dom.scenarioContainer.appendChild(chip);
+    });
+    updateScenarioNextBtn();
+}
+
+function updateScenarioNextBtn() {
+    if (!dom.scenarioNextBtn) return;
+    if (state.v2CollectedState.scenario.length >= 1) {
+        dom.scenarioNextBtn.disabled = false;
+        dom.scenarioNextBtn.classList.remove('disabled');
+    } else {
+        dom.scenarioNextBtn.disabled = true;
+        dom.scenarioNextBtn.classList.add('disabled');
+    }
+}
+
+function renderCurrentEmotionChips() {
+    if (!dom.currentEmotionContainer) return;
+    dom.currentEmotionContainer.innerHTML = '';
+    const d = dict[state.currentLang];
+    
+    const currentEmotions = state.v2CollectedState.current_emotion || [];
+    const allOptions = Array.from(new Set([...EMOTIONS, ...currentEmotions]));
+
+    allOptions.forEach(item => {
+        const chip = document.createElement('div');
+        chip.className = 'genre-chip';
+        if (state.v2CollectedState.current_emotion.includes(item)) chip.classList.add('selected');
+        chip.textContent = d.emotions[item] || item;
+        
+        chip.addEventListener('click', () => {
+            if (state.v2CollectedState.current_emotion.includes(item)) {
+                state.v2CollectedState.current_emotion = state.v2CollectedState.current_emotion.filter(s => s !== item);
+                chip.classList.remove('selected');
+            } else {
+                state.v2CollectedState.current_emotion.push(item);
+                chip.classList.add('selected');
+            }
+            updateCurrentEmotionNextBtn();
+        });
+        dom.currentEmotionContainer.appendChild(chip);
+    });
+    updateCurrentEmotionNextBtn();
+}
+
+function updateCurrentEmotionNextBtn() {
+    if (!dom.currentEmotionNextBtn) return;
+    if (state.v2CollectedState.current_emotion.length >= 1) {
+        dom.currentEmotionNextBtn.disabled = false;
+        dom.currentEmotionNextBtn.classList.remove('disabled');
+    } else {
+        dom.currentEmotionNextBtn.disabled = true;
+        dom.currentEmotionNextBtn.classList.add('disabled');
+    }
+}
+
+function renderTargetEmotionChips() {
+    if (!dom.targetEmotionContainer) return;
+    dom.targetEmotionContainer.innerHTML = '';
+    const d = dict[state.currentLang];
+    
+    const currentTargets = state.v2CollectedState.target_emotion || [];
+    const allOptions = Array.from(new Set([...TARGETS, ...currentTargets]));
+
+    allOptions.forEach(item => {
+        const chip = document.createElement('div');
+        chip.className = 'genre-chip';
+        if (state.v2CollectedState.target_emotion.includes(item)) chip.classList.add('selected');
+        chip.textContent = d.targets[item] || item;
+        
+        chip.addEventListener('click', () => {
+            if (state.v2CollectedState.target_emotion.includes(item)) {
+                state.v2CollectedState.target_emotion = state.v2CollectedState.target_emotion.filter(s => s !== item);
+                chip.classList.remove('selected');
+            } else {
+                state.v2CollectedState.target_emotion.push(item);
+                chip.classList.add('selected');
+            }
+            updateTargetEmotionNextBtn();
+        });
+        dom.targetEmotionContainer.appendChild(chip);
+    });
+    updateTargetEmotionNextBtn();
+}
+
+function updateTargetEmotionNextBtn() {
+    if (!dom.targetEmotionNextBtn) return;
+    if (state.v2CollectedState.target_emotion.length >= 1) {
+        dom.targetEmotionNextBtn.disabled = false;
+        dom.targetEmotionNextBtn.classList.remove('disabled');
+    } else {
+        dom.targetEmotionNextBtn.disabled = true;
+        dom.targetEmotionNextBtn.classList.add('disabled');
     }
 }
 
@@ -288,6 +474,56 @@ async function startPlaybackApp() {
     }
 }
 
+// 最终完成启动播放的逻辑（从开始按钮或流派选择后触发）
+async function handleFinalizeStartPlayback() {
+    if (!state.localPlayerReady) return;
+
+    // 只要进入此流程，就尝试拉取（或重新拉取）歌曲以匹配最新标签
+    // 这里我们可以根据需要决定是否每次都强制重新生成
+    // 根据用户要求 "在用户更新偏好/跳过后才跳转"，建议重新生成以体现“更新”
+    
+    // 显示加载状态
+    if (dom.startListenBtn) {
+        dom.startListenBtn.textContent = (state.currentLang === 'zh' ? '正在加载...' : 'Loading...');
+        dom.startListenBtn.disabled = true;
+    }
+    if (dom.genreNextBtn) {
+        dom.genreNextBtn.disabled = true;
+        dom.genreNextBtn.textContent = (state.currentLang === 'zh' ? '加载中...' : 'Loading...');
+    }
+
+    try {
+        const initialTracks = await generateInitialTracksByTags();
+        state.recentTracks = initialTracks.map(t => ({
+            ...t,
+            localId: Date.now() + Math.random()
+        }));
+        renderTrackList();
+        
+        if (state.recentTracks.length > 0) {
+            showPlayerView();
+            showAiChat();
+            await playTracks(state.recentTracks.map(t => t.uri), getDeviceId());
+            
+            if (dom.startListenBtn) dom.startListenBtn.classList.add('hidden');
+            if (dom.mainControls) dom.mainControls.classList.remove('hidden');
+        }
+    } catch (err) {
+        console.error("Finalize playback failed:", err);
+    } finally {
+        state.isInStartPlaybackFlow = false;
+        // 还原按钮状态（如果还需要显示的话）
+        if (dom.genreNextBtn) {
+            dom.genreNextBtn.disabled = false;
+            dom.genreNextBtn.textContent = (state.currentLang === 'zh' ? '下一步' : 'Next');
+        }
+        if (dom.startListenBtn) {
+            dom.startListenBtn.disabled = false;
+            dom.startListenBtn.textContent = (state.currentLang === 'zh' ? '开始播放' : 'Start Playing');
+        }
+    }
+}
+
 // 主题切换
 function applyTheme(themeValue) {
     const sunIcon = `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
@@ -313,7 +549,10 @@ function bindEvents() {
             updatePlayModeUI, 
             renderTrackList, 
             updateBatchAddUI,
-            renderGenreChips // 传给 updateUI 以便切换语言时重新渲染标签
+            renderGenreChips,
+            renderScenarioChips,
+            renderCurrentEmotionChips,
+            renderTargetEmotionChips
         });
     });
 
@@ -338,24 +577,33 @@ function bindEvents() {
                 localStorage.removeItem('app_user_tags'); // 不记住邮箱就不记住 tags
             }
 
-            showGenreView();
+            if (localStorage.getItem('app_disclaimer_accepted') === 'true') {
+                startPlaybackApp();
+            } else {
+                showDisclaimerView();
+            }
         });
     }
 
     if (dom.genreNextBtn) {
         dom.genreNextBtn.addEventListener('click', () => {
-            if (state.userTags.length < 3) return;
+            const currentTags = state.aiVersion === 'v2' ? state.v2CollectedState.music_preferences : state.userTags;
+            if (currentTags.length < 3) return;
+
+            if (state.aiVersion === 'v2') {
+                state.userTags = [...state.v2CollectedState.music_preferences];
+            }
             
             // 只要记住邮箱，就记住 tags
             if (localStorage.getItem('app_user_email')) {
                 localStorage.setItem('app_user_tags', JSON.stringify(state.userTags));
             }
             
-            // 检查免责声明是否已接受
-            if (localStorage.getItem('app_disclaimer_accepted') === 'true') {
-                startPlaybackApp();
+            if (state.isInStartPlaybackFlow) {
+                showScenarioView();
             } else {
-                showDisclaimerView();
+                showPlayerView();
+                showAiChat();
             }
         });
     }
@@ -364,11 +612,113 @@ function bindEvents() {
         dom.genreSkipBtn.addEventListener('click', () => {
             state.userTags = []; // 跳过时清空当前选择
             
-            // 检查免责声明是否已接受
-            if (localStorage.getItem('app_disclaimer_accepted') === 'true') {
-                startPlaybackApp();
+            if (state.isInStartPlaybackFlow) {
+                showScenarioView();
             } else {
-                showDisclaimerView();
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+
+    // --- Scenario Events ---
+    if (dom.scenarioNextBtn) {
+        dom.scenarioNextBtn.addEventListener('click', () => {
+            if (state.v2CollectedState.scenario.length < 1) return;
+            if (state.isInStartPlaybackFlow) {
+                showCurrentEmotionView();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+    if (dom.scenarioSkipBtn) {
+        dom.scenarioSkipBtn.addEventListener('click', () => {
+            state.v2CollectedState.scenario = [];
+            if (state.isInStartPlaybackFlow) {
+                showCurrentEmotionView();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+
+    // --- Current Emotion Events ---
+    if (dom.currentEmotionNextBtn) {
+        dom.currentEmotionNextBtn.addEventListener('click', () => {
+            if (state.v2CollectedState.current_emotion.length < 1) return;
+            if (state.isInStartPlaybackFlow) {
+                showTargetEmotionView();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+    if (dom.currentEmotionSkipBtn) {
+        dom.currentEmotionSkipBtn.addEventListener('click', () => {
+            state.v2CollectedState.current_emotion = [];
+            if (state.isInStartPlaybackFlow) {
+                showTargetEmotionView();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+
+    // --- Target Emotion Events ---
+    if (dom.targetEmotionNextBtn) {
+        dom.targetEmotionNextBtn.addEventListener('click', () => {
+            if (state.v2CollectedState.target_emotion.length < 1) return;
+            if (state.isInStartPlaybackFlow) {
+                showPlaylistLengthView();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+    if (dom.targetEmotionSkipBtn) {
+        dom.targetEmotionSkipBtn.addEventListener('click', () => {
+            state.v2CollectedState.target_emotion = [];
+            if (state.isInStartPlaybackFlow) {
+                showPlaylistLengthView();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+
+    // --- Playlist Length Events ---
+    if (dom.playlistLengthSlider) {
+        dom.playlistLengthSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            if (dom.playlistLengthValue) dom.playlistLengthValue.textContent = val;
+            state.v2CollectedState.playlist_length = parseInt(val, 10);
+        });
+    }
+    if (dom.playlistLengthNextBtn) {
+        dom.playlistLengthNextBtn.addEventListener('click', () => {
+            if (state.isInStartPlaybackFlow) {
+                handleFinalizeStartPlayback();
+            } else {
+                showPlayerView();
+                showAiChat();
+            }
+        });
+    }
+    if (dom.playlistLengthSkipBtn) {
+        dom.playlistLengthSkipBtn.addEventListener('click', () => {
+            state.v2CollectedState.playlist_length = 6; 
+            if (state.isInStartPlaybackFlow) {
+                handleFinalizeStartPlayback();
+            } else {
+                showPlayerView();
+                showAiChat();
             }
         });
     }
@@ -598,33 +948,8 @@ function bindEvents() {
 
     dom.startListenBtn.addEventListener('click', async () => {
         if (!state.localPlayerReady) return;
-
-        // 如果当前没有歌曲，说明是第一次点击，此时才去拉取
-        if (state.recentTracks.length === 0) {
-            dom.startListenBtn.textContent = (state.currentLang === 'zh' ? '正在加载...' : 'Loading...');
-            dom.startListenBtn.disabled = true;
-
-            try {
-                const initialTracks = await generateInitialTracksByTags();
-                state.recentTracks = initialTracks.map(t => ({
-                    ...t,
-                    localId: Date.now() + Math.random()
-                }));
-                renderTrackList();
-            } catch (err) {
-                console.error("Fetch tracks failed:", err);
-            } finally {
-                dom.startListenBtn.disabled = false;
-                dom.startListenBtn.textContent = (state.currentLang === 'zh' ? '开始播放' : 'Start Playing');
-            }
-        }
-
-        if (state.recentTracks.length === 0) return;
-
-        showAiChat();
-        await playTracks(state.recentTracks.map(t => t.uri), getDeviceId());
-        dom.startListenBtn.classList.add('hidden');
-        dom.mainControls.classList.remove('hidden');
+        state.isInStartPlaybackFlow = true;
+        showGenreView();
     });
     dom.prevBtn.addEventListener('click', prevTrack);
     dom.playPauseBtn.addEventListener('click', togglePlay);
@@ -791,8 +1116,28 @@ updateUI(state, dom, {
     renderTrackList, 
     updateBatchAddUI,
     renderGenreChips,
+    renderScenarioChips,
+    renderCurrentEmotionChips,
+    renderTargetEmotionChips,
     renderDebugTags // 传给 updateUI
 });
+
+// 注册视图跳转 Action 给 AI 聊天组件
+registerViewActions({
+    showGenreView,
+    showScenarioView,
+    showCurrentEmotionView,
+    showTargetEmotionView,
+    showPlaylistLengthView
+});
+
+// 绑定状态更新回调，实现 UI 实时同步
+state.onV2StateUpdate = () => {
+    refreshStateMonitor();
+};
+
+initChatWelcomeMonitor(); // 初始化欢迎语的状态栏
+
 bindEvents(); // 2. 绑定事件（此时 state.aiVersion 已经是检测后的值）
 init();       // 3. 执行其余初始化
 renderDebugTags(); // 脚本加载时也尝试初次渲染

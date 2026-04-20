@@ -75,6 +75,8 @@ export const dict = {
     rememberTags: "在本地记忆我的兴趣偏好",
     genreTitle: "定制您的音乐氛围",
     genreDesc: "选择至少 3 个流派，让我们更懂您的品味",
+    genreNext: "下一步",
+    genreReturn: "返回",
     genres: {
       "Electronic": "电子", "Rock": "摇滚", "Metal": "金属",
       "Alternative": "另类", "Hip-hop": "嘻哈", "Pop": "流行",
@@ -89,6 +91,40 @@ export const dict = {
     acceptDisclaimer: "我已阅读并接受上述协议",
     rememberConsent: "记住我的选择",
     startApp: "开始使用",
+    scenarioTitle: "您现在在哪里？",
+    scenarioDesc: "场景将帮助我们理解您的环境氛围",
+    scenarios: {
+      "Home": "居家", "Office": "办公室", "Commuting": "通勤中",
+      "Gym": "健身房", "Outdoors": "户外", "Cafe": "咖啡馆",
+      "Bedtime": "睡前", "Studying": "学习中", "Driving": "驾驶",
+      "Yoga/Meditation": "瑜伽/冥想", "Party": "派对/聚会", "Walking": "漫步",
+      "Working Out": "运动中", "Cooking": "烹饪", "Gaming": "游戏"
+    },
+    currentEmotionTitle: "您现在感觉如何？",
+    currentEmotionDesc: "了解您的当前状态是疗愈的第一步",
+    emotions: {
+      "Stress": "压力", "Tired": "疲惫", "Happy": "愉悦",
+      "Sad": "忧郁", "Anxious": "焦虑", "Calm": "平静",
+      "Angry": "愤怒", "Bored": "无聊", "Lonely": "孤独",
+      "Excited": "兴奋", "Peaceful": "宁静", "Frustrated": "挫败",
+      "Melancholy": "忧郁/感伤", "Energetic": "精力充沛", "Neutral": "淡然"
+    },
+    targetEmotionTitle: "您想达到什么状态？",
+    targetEmotionDesc: "我们将通过旋律引导您到达这里",
+    targets: {
+      "Focus": "专注", "Relax": "放松", "Energy": "活力",
+      "Healing": "治愈", "Sleep": "助眠", "Joy": "快乐",
+      "Inspiration": "灵感", "Confidence": "自信", "Motivation": "动力",
+      "Comfort": "慰藉", "Creativity": "创造力", "Euphoria": "欣快",
+      "Tranquility": "静谧"
+    },
+    playlistLengthTitle: "歌单长度",
+    playlistLengthDesc: "您想听多少首歌曲？（建议 5-15 首以获得最佳疗愈效果）",
+    monitorScenario: "场景",
+    monitorCurrentEmotion: "当前情绪",
+    monitorTargetEmotion: "目标情绪",
+    monitorLength: "长度",
+    monitorPref: "偏好",
     disclaimerText: `
       <p>欢迎使用 AI Music-therapy Chatbot。在开始之前，请知悉以下事项：</p>
       <ul>
@@ -172,6 +208,8 @@ export const dict = {
     rememberTags: "Remember my interest tags locally",
     genreTitle: "Pick Your Vibes",
     genreDesc: "Select at least 3 genres to personalize your experience",
+    genreNext: "Next",
+    genreReturn: "Return",
     genres: {
       "Electronic": "Electronic", "Rock": "Rock", "Metal": "Metal",
       "Alternative": "Alternative", "Hip-hop": "Hip-hop", "Pop": "Pop",
@@ -186,6 +224,40 @@ export const dict = {
     acceptDisclaimer: "I accept the terms and conditions",
     rememberConsent: "Remember my choice",
     startApp: "Accept and Start",
+    scenarioTitle: "Where are you now?",
+    scenarioDesc: "Context helps us understand your environment",
+    scenarios: {
+      "Home": "Home", "Office": "Office", "Commuting": "Commuting",
+      "Gym": "Gym", "Outdoors": "Outdoors", "Cafe": "Cafe",
+      "Bedtime": "Bedtime", "Studying": "Studying", "Driving": "Driving",
+      "Yoga/Meditation": "Yoga/Meditation", "Party": "Party", "Walking": "Walking",
+      "Working Out": "Working Out", "Cooking": "Cooking", "Gaming": "Gaming"
+    },
+    currentEmotionTitle: "How are you feeling?",
+    currentEmotionDesc: "Identifying your state is the first step to healing",
+    emotions: {
+      "Stress": "Stressed", "Tired": "Tired", "Happy": "Happy",
+      "Sad": "Sad", "Anxious": "Anxious", "Calm": "Calm",
+      "Angry": "Angry", "Bored": "Bored", "Lonely": "Lonely",
+      "Excited": "Excited", "Peaceful": "Peaceful", "Frustrated": "Frustrated",
+      "Melancholy": "Melancholy", "Energetic": "Energetic", "Neutral": "Neutral"
+    },
+    targetEmotionTitle: "Where do you want to be?",
+    targetEmotionDesc: "We'll guide you there through melodies",
+    targets: {
+      "Focus": "Focus", "Relax": "Relaxed", "Energy": "Energized",
+      "Healing": "Healed", "Sleep": "Sleepy", "Joy": "Joyful",
+      "Inspiration": "Inspired", "Confidence": "Confident", "Motivation": "Motivated",
+      "Comfort": "Comforted", "Creativity": "Creative", "Euphoria": "Euphoric",
+      "Tranquility": "Tranquil"
+    },
+    playlistLengthTitle: "Playlist Length",
+    playlistLengthDesc: "How many songs would you like? (5-15 recommended for best results)",
+    monitorScenario: "Scenario",
+    monitorCurrentEmotion: "Mood",
+    monitorTargetEmotion: "Target",
+    monitorLength: "Length",
+    monitorPref: "Pref",
     disclaimerText: `
       <p>Welcome to AI Music-therapy Chatbot. Please note the following before we begin:</p>
       <ul>
@@ -272,7 +344,8 @@ export function updateUI(state, dom, callbacks = {}) {
 
   // AI 聊天双语
   if (dom.uiChatTitle) dom.uiChatTitle.textContent = d.aiChatTitle;
-  if (dom.chatWelcomeMsg) dom.chatWelcomeMsg.textContent = d.aiWelcome;
+  const welcomeText = document.getElementById('chat-welcome-text');
+  if (welcomeText) welcomeText.textContent = d.aiWelcome;
   if (dom.chatInput) dom.chatInput.placeholder = d.chatPlaceholder;
   if (dom.sendChatBtn) dom.sendChatBtn.textContent = d.send;
 
@@ -310,6 +383,33 @@ export function updateUI(state, dom, callbacks = {}) {
   if (dom.uiGenreDesc || (dom.uiGenreDesc = document.getElementById('ui-genre-desc'))) dom.uiGenreDesc.textContent = d.genreDesc;
   if (dom.genreSkipBtn) dom.genreSkipBtn.textContent = d.genreSkip;
   if (callbacks.renderGenreChips) callbacks.renderGenreChips();
+
+  if (dom.uiScenarioTitle || (dom.uiScenarioTitle = document.getElementById('ui-scenario-title'))) dom.uiScenarioTitle.textContent = d.scenarioTitle;
+  if (dom.uiScenarioDesc || (dom.uiScenarioDesc = document.getElementById('ui-scenario-desc'))) dom.uiScenarioDesc.textContent = d.scenarioDesc;
+  if (dom.scenarioSkipBtn || (dom.scenarioSkipBtn = document.getElementById('scenario-skip-btn'))) dom.scenarioSkipBtn.textContent = d.genreSkip;
+  if (callbacks.renderScenarioChips) callbacks.renderScenarioChips();
+
+  if (dom.uiCurrentEmotionTitle || (dom.uiCurrentEmotionTitle = document.getElementById('ui-current-emotion-title'))) dom.uiCurrentEmotionTitle.textContent = d.currentEmotionTitle;
+  if (dom.uiCurrentEmotionDesc || (dom.uiCurrentEmotionDesc = document.getElementById('ui-current-emotion-desc'))) dom.uiCurrentEmotionDesc.textContent = d.currentEmotionDesc;
+  if (dom.currentEmotionSkipBtn || (dom.currentEmotionSkipBtn = document.getElementById('current-emotion-skip-btn'))) dom.currentEmotionSkipBtn.textContent = d.genreSkip;
+  if (callbacks.renderCurrentEmotionChips) callbacks.renderCurrentEmotionChips();
+
+  if (dom.uiTargetEmotionTitle || (dom.uiTargetEmotionTitle = document.getElementById('ui-target-emotion-title'))) dom.uiTargetEmotionTitle.textContent = d.targetEmotionTitle;
+  if (dom.uiTargetEmotionDesc || (dom.uiTargetEmotionDesc = document.getElementById('ui-target-emotion-desc'))) dom.uiTargetEmotionDesc.textContent = d.targetEmotionDesc;
+  if (dom.targetEmotionSkipBtn || (dom.targetEmotionSkipBtn = document.getElementById('target-emotion-skip-btn'))) dom.targetEmotionSkipBtn.textContent = d.genreSkip;
+  if (callbacks.renderTargetEmotionChips) callbacks.renderTargetEmotionChips();
+
+  if (dom.uiPlaylistLengthTitle || (dom.uiPlaylistLengthTitle = document.getElementById('ui-playlist-length-title'))) dom.uiPlaylistLengthTitle.textContent = d.playlistLengthTitle;
+  if (dom.uiPlaylistLengthDesc || (dom.uiPlaylistLengthDesc = document.getElementById('ui-playlist-length-desc'))) dom.uiPlaylistLengthDesc.textContent = d.playlistLengthDesc;
+  if (dom.playlistLengthSkipBtn || (dom.playlistLengthSkipBtn = document.getElementById('playlist-length-skip-btn'))) dom.playlistLengthSkipBtn.textContent = d.genreSkip;
+
+  // 按钮文本动态更新 (Next vs Return)
+  const nextText = state.isInStartPlaybackFlow ? d.genreNext : d.genreReturn;
+  if (dom.genreNextBtn) dom.genreNextBtn.textContent = nextText;
+  if (dom.scenarioNextBtn || (dom.scenarioNextBtn = document.getElementById('scenario-next-btn'))) dom.scenarioNextBtn.textContent = nextText;
+  if (dom.currentEmotionNextBtn || (dom.currentEmotionNextBtn = document.getElementById('current-emotion-next-btn'))) dom.currentEmotionNextBtn.textContent = nextText;
+  if (dom.targetEmotionNextBtn || (dom.targetEmotionNextBtn = document.getElementById('target-emotion-next-btn'))) dom.targetEmotionNextBtn.textContent = nextText;
+  if (dom.playlistLengthNextBtn || (dom.playlistLengthNextBtn = document.getElementById('playlist-length-next-btn'))) dom.playlistLengthNextBtn.textContent = nextText;
 
   if (dom.uiDisclaimerTitle || (dom.uiDisclaimerTitle = document.getElementById('ui-disclaimer-title'))) dom.uiDisclaimerTitle.textContent = d.disclaimerTitle;
   if (dom.uiDisclaimerText || (dom.uiDisclaimerText = document.getElementById('ui-disclaimer-text'))) dom.uiDisclaimerText.innerHTML = d.disclaimerText;

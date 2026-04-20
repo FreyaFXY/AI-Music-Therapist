@@ -107,6 +107,94 @@
         </div>
       </div>
 
+      <!-- 2.1 场景选择界面 (Scenario Selection) -->
+      <div id="scenario-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-scenario-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Where are you now?</h2>
+        <p id="ui-scenario-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">Context helps
+          us understand your environment</p>
+        <div id="scenario-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="scenario-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="scenario-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.2 当前情绪界面 (Current Emotion Selection) -->
+      <div id="current-emotion-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-current-emotion-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          How are you feeling?</h2>
+        <p id="ui-current-emotion-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">
+          Identifying your state is the first step to healing</p>
+        <div id="current-emotion-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="current-emotion-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="current-emotion-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.3 目标情绪界面 (Target Emotion Selection) -->
+      <div id="target-emotion-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-target-emotion-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Where do you want to be?</h2>
+        <p id="ui-target-emotion-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">We'll
+          guide you there through melodies</p>
+        <div id="target-emotion-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="target-emotion-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="target-emotion-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.4 歌单长度选择界面 (Playlist Length Selection) -->
+      <div id="playlist-length-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-playlist-length-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Playlist Length</h2>
+        <p id="ui-playlist-length-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 40px;">How
+          many songs would you like?</p>
+
+        <div style="width: 100%; max-width: 360px; margin-bottom: 50px; padding: 0 20px; box-sizing: border-box;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <span style="font-size: 14px; color: var(--text-secondary);">1</span>
+            <span id="playlist-length-value"
+              style="font-size: 42px; font-weight: 800; color: var(--accent); text-shadow: 0 0 20px rgba(29,185,84,0.3);">6</span>
+            <span style="font-size: 14px; color: var(--text-secondary);">18</span>
+          </div>
+          <input type="range" id="playlist-length-slider" min="1" max="18" value="6" step="1"
+            style="width: 100%; cursor: pointer; accent-color: var(--accent); background: var(--slider-bg); height: 6px; border-radius: 3px; appearance: none; -webkit-appearance: none; outline: none;">
+        </div>
+
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="playlist-length-next-btn" class="btn primary">Next</button>
+          <button id="playlist-length-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
       <!-- 3. 免责声明界面 (Disclaimer - 邮箱后) -->
       <div id="disclaimer-view" class="view hidden"
         style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
@@ -374,7 +462,7 @@
               </svg>
             </div>
             <div class="chat-bubble ai" id="chat-welcome-msg">
-              ...
+              <span id="chat-welcome-text">...</span>
             </div>
           </div>
         </div>

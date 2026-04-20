@@ -24,11 +24,15 @@
   - **按需加载**: 通过“开始播放”按钮触发即时抓取，避免无效的 API 调用。
 - **多版本 AI 疗愈推荐引擎 (Orchestration Framework)**:
   - **统一 AI 服务层 (`ai-service.js`)**: 抽象了底层模型调用逻辑，自动处理直连与代理模式的路由切换，为各版本引擎提供稳健的通信保障。
-  - **V2 (Structured)**: 有状态、多轮对话的结构化引擎。通过维护一个 `collected_state` 来精准追踪用户的场景、当前情绪、目标情绪及曲目偏好。包含意图识别、三阶段搜索 (Match/Transition/Target) 及全自动策展逻辑。
-  - **V1 (Stateless)**: 纯上下文驱动的推理引擎。不依赖显式状态机，由 LLM 根据聊天记录自行推断意图并执行三阶段搜索编排。
-  - **语言一致性**: 优化了各引擎的 Prompt 策略，确保 AI 的对话语种始终与用户的输入语种匹配。
-  - **交互增强**: 为 V1 和 V2 提供统一的“全选并替换播放列表”功能，支持用户瞬间体验 AI 生成的情绪流转。
+  - **V2 (Structured) 增强版**: 
+    - **多维采集流**: 包含流派、场景、双向情绪及歌单长度的专属采集视图，支持在对话前预设状态。
+    - **实时状态监控**: 对话界面下方集成动态监控面板，支持标签点击回溯修改。
+    - **推荐节奏控制**: 引入“冷却期”算法，强制在两次推荐间进行至少 2 轮情感对话（除非用户明确要求），提升交互的自然度。
+    - **状态持久化**: 核心偏好标签支持 `localStorage` 记忆，并在 V2 引擎初始化时自动同步。
+  - **V1 (Stateless)**: 纯上下文驱动的推理引擎。由 LLM 根据聊天记录自行推断意图并执行三阶段搜索编排。
+  - **语言一致性**: 强制要求 AI 的回复语种与用户最近一次输入的语种严格匹配。
 - **增强型播放队列管理器**:
+  - **动态长度控制**: 支持用户通过滑动条手动设置 1-18 首曲目的生成规模。
   - **重复曲目逻辑**: 借助 `localId` 机制，支持列表中存在多首相同歌曲而互不干扰。
   - **无缝排队 (Gapless)**: 后台静默添加曲目，不中断当前听感。
 - **安全性与调试优化**:
@@ -67,8 +71,14 @@ This project is a Web-based music application built on top of the Spotify API. I
 - **Tag-Driven Discovery Engine**: Initial playlists are generated on-demand by aggregating top search results across user-selected interest tags.
 - **Multi-Version AI Orchestration**:
   - **Unified AI service (`ai-service.js`)**: A central gateway that abstracts API routing (Proxy vs. Direct).
-  - **V2 (Structured)**: State-aware engine tracking scenario/emotions via `collected_state`.
-  - **Language Consistency**: Ensures AI responses (messages/follow-ups) match the user's input language.
+  - **V2 (Structured) Enhanced**: 
+    - **Multi-Dimensional Onboarding**: Custom views for Genre, Scenario, Bi-directional Emotions, and Playlist Length.
+    - **Real-Time State Monitor**: Integrated dashboard in the chat UI with interactive tags for quick settings adjustment.
+    - **Recommendation Pacing**: A "Cooling Period" algorithm that enforces at least 2 turns of dialogue between playlists (unless explicitly requested).
+    - **State Persistence**: Core preferences are synced with `localStorage` and automatically restored for V2.
+  - **Language Consistency**: Ensures AI responses (messages/follow-ups) strictly match the user's latest input language.
+- **Enhanced Player Management**:
+  - **Dynamic Length Control**: Manual slider for playlist size (1-18 tracks).
 - **Improved UX & Debugging**:
   - **Flexible Security**: Supports both Zero-Key Exposure (via proxy) and Developer-Direct modes.
   - **Interactive Debug Panel**: Widened layout with "click-outside-to-close" logic and real-time decision chain rendering.

@@ -42,35 +42,42 @@ function logV2Phase(phaseName, systemPrompt, request, response) {
 /**
  * 阶段 1：意图提取与对话触发
  */
-export async function getQwenV2Intent(userInput, collectedState, round, lang = "zh") {
+export async function getQwenV2Intent(userInput, collectedState, round, lastRecomRound, lang = "zh") {
     const systemPrompt = `# Role
 你是一位温和且具有洞察力的“音乐情绪疗愈专家”。你通过对话理解用户，并判断是否开始推荐音乐。
 
 # Task
 分析对话，更新 collected_state。
 
-# Data Dictionary (Output JSON)
-- is_complete (boolean): scenario, current_emotion, target_emotion 均有明确值时为 true。
-- should_trigger_recommendation (boolean): 是否应立即开始生成音乐。(当前对话轮次: ${round})
-  * 如果信息已集齐，设为 true。
-  * 如果信息尚不完全：仅在对话轮次 round > 2 且用户表现出急迫需求时，才允许设为 true；否则应设为 false 并继续追问。
-- missing_required_fields (string[]): 缺失的必要特征(scenario, current_emotion, target_emotion)。
-- follow_up_question (string|null): 不推荐时生成的追问或安抚。
-- collected_state (object): 包含场景、情绪、偏好等字段。
-
 **严格约束：** 
 1. 只能返回 JSON。
-2. **语言一致性**：\`follow_up_question\` 必须与 \`userInput\` 的语言保持一致。用户说英文你就回英文，用户说中文你就回中文，以用户实际语种为准。
+2. **语言一致性** (CRITICAL): 必须检测用户当前输入消息的语种。你的 \`follow_up_question\` 必须【严格】使用与用户当前输入消息相同的语言。
+3. **推荐节奏控制** (Pacing):
+   - 当前对话轮次: ${round}
+   - 上次推荐轮次: ${lastRecomRound}
+   - **规则 A (闲聊保护)**: 为了避免频繁推歌，如果距离上次推荐不足 2 轮 (即 \`round - lastRecomRound < 2\`)，即使信息已全，除非用户【明确要求】立刻推歌（如："give me the list", "推歌"），否则应优先设为 \`should_trigger_recommendation: false\` 并进行共情聊天。
+   - **规则 B (信息完备度)**: scenario, current_emotion, target_emotion 是必填项。
+
+# Data Dictionary (Output JSON)
+- is_complete (boolean): 以上必填项各至少包含一个元素时为 true。
+- should_trigger_recommendation (boolean): 是否应立即开始生成音乐。基于上述 Pacing 规则判断。
+- missing_required_fields (string[]): 仍为空数组的必要特征。
+- follow_up_question (string|null): 不推荐时生成的追问或安抚。
+- collected_state (object): 包含场景、情绪、偏好等字段。
+    * scenario (string[]): 场景标签数组。
+    * current_emotion (string[]): 当前情绪标签数组。
+    * target_emotion (string[]): 目标情绪标签数组。
+
 示例结构：
 {
   "is_complete": false,
   "should_trigger_recommendation": false,
   "missing_required_fields": ["target_emotion"],
-  "follow_up_question": "你能具体说说想达到什么状态吗？",
+  "follow_up_question": "I hear you. What kind of emotional state are you hoping to reach through this music?",
   "collected_state": ${JSON.stringify(collectedState)}
 }`;
 
-    const requestBody = { user_input: userInput, round, collected_state: collectedState };
+    const requestBody = { user_input: userInput, round, last_recom_round: lastRecomRound, collected_state: collectedState };
 
     const data = await fetchChatCompletion(config.qwenModel, [
         { role: "system", content: systemPrompt },
@@ -143,7 +150,7 @@ export async function getQwenV2Queries(collectedState, lang = "zh") {
  * 阶段 3：自适应长度与阶段感知歌单策展
  */
 export async function finalizeQwenV2Recommendation(collectedState, candidates, lang = "zh") {
-    const totalLength = collectedState.playlist_length || 6;
+    const totalLength = (collectedState.playlist_length !== undefined) ? collectedState.playlist_length : 6;
 
     const systemPrompt = `# Role
 你是一位富有同理心的“高级音乐策展人”。

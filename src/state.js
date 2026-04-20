@@ -17,6 +17,7 @@ export const state = {
     userEmail: "",
     userTags: [],
     rememberConsent: false,
+    isInStartPlaybackFlow: false,
 
     // 搜索相关状态
     selectedTracksToInject: new Map(), // uri -> track object
@@ -40,13 +41,14 @@ export const state = {
     enableAiSearch: false, // AI 联网搜索
     enableAiThinking: false, // AI 深度思考
     v2Round: 1,
+    v2LastRecomRound: 0, // 记录上一次推荐是在第几轮
     v2CollectedState: {
-        scenario: null,
-        current_emotion: null,
-        target_emotion: null,
+        scenario: [],
+        current_emotion: [],
+        target_emotion: [],
         playlist_length: 6,
         music_preferences: [],
-        language_preference: [] // 将根据初始化逻辑填充 [interaction_lang, ui_lang]
+        language_preference: []
     },
     // AI 生成参数设置
     qwenTempSettings: {
@@ -54,12 +56,55 @@ export const state = {
         phase2: 0.7,
         phase3: 0.7
     },
-    
+
     // 环境配置覆盖 (Debug 面板设置)
     localQwenApiKey: localStorage.getItem('app_local_qwen_key') || "",
     customCloudflareUrl: localStorage.getItem('app_custom_cloudflare_url') || "",
     customSpotifyClientId: localStorage.getItem('app_custom_spotify_client_id') || ""
 };
+
+/**
+ * 递归 Proxy 包装器，用于监控深度对象更新
+ */
+function createDeepProxy(target, callback) {
+    // 首先递归处理已有的属性
+    for (let key in target) {
+        if (target[key] && typeof target[key] === 'object') {
+            target[key] = createDeepProxy(target[key], callback);
+        }
+    }
+
+    return new Proxy(target, {
+        set(obj, prop, value) {
+            const oldVal = obj[prop];
+            // 如果值没变且不是数组操作，不重复触发
+            if (oldVal === value && !Array.isArray(obj)) return true;
+            
+            // 如果新值是对象或数组，递归包装
+            if (value && typeof value === 'object') {
+                obj[prop] = createDeepProxy(value, callback);
+            } else {
+                obj[prop] = value;
+            }
+            callback(prop, value, obj);
+            return true;
+        },
+        deleteProperty(obj, prop) {
+            delete obj[prop];
+            callback(prop, undefined, obj);
+            return true;
+        }
+    });
+}
+
+// 初始化时对 v2CollectedState 进行包装
+state.v2CollectedState = createDeepProxy(state.v2CollectedState, (prop, val, target) => {
+    console.log(`%c[v2State Update] %c${prop} ->`, 'color: #1DB954; font-weight: bold;', 'color: #fff;', val);
+    console.dir(state.v2CollectedState);
+    if (typeof state.onV2StateUpdate === 'function') {
+        state.onV2StateUpdate(prop, val);
+    }
+});
 
 // 图标预设 (搬迁至 state 以便全局复用)
 export const icons = {

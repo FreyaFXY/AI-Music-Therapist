@@ -8,6 +8,116 @@ import { getQwenV1Intent, getQwenV1Queries, finalizeQwenV1Recommendation } from 
 import { getQwenV2Intent, getQwenV2Queries, finalizeQwenV2Recommendation } from './qwen_v2.js';
 import { renderTrackList } from './ui-player.js';
 
+let currentMonitorEl = null;
+let viewActions = {
+    showGenreView: () => {},
+    showScenarioView: () => {},
+    showCurrentEmotionView: () => {},
+    showTargetEmotionView: () => {},
+    showPlaylistLengthView: () => {}
+};
+
+export function registerViewActions(actions) {
+    viewActions = { ...viewActions, ...actions };
+}
+
+/**
+ * 刷新当前显示的监控面板（使其与最新的 v2CollectedState 同步）
+ */
+export function refreshStateMonitor() {
+    if (!currentMonitorEl || !currentMonitorEl.parentNode) {
+        currentMonitorEl = null;
+        return;
+    }
+    const parent = currentMonitorEl.parentNode;
+    const newMonitor = renderStateMonitor(state.v2CollectedState);
+    parent.replaceChild(newMonitor, currentMonitorEl);
+    currentMonitorEl = newMonitor;
+}
+
+/**
+ * 为初始欢迎消息添加状态监控面板
+ */
+export function initChatWelcomeMonitor() {
+    if (state.aiVersion !== 'v2') return;
+    const welcomeBubble = document.getElementById('chat-welcome-msg');
+    if (welcomeBubble) {
+        // 如果已经有了或者已经有别的消息在监控了，就不要给欢迎语加了
+        if (welcomeBubble.querySelector('.chat-state-monitor') || currentMonitorEl) return;
+        
+        currentMonitorEl = renderStateMonitor(state.v2CollectedState);
+        welcomeBubble.appendChild(currentMonitorEl);
+        console.log("%c [UI] Welcome State Monitor Injected ", "background: #1DB954; color: #fff;");
+    }
+}
+
+function renderStateMonitor(collectedState) {
+    const container = document.createElement('div');
+    container.className = 'chat-state-monitor';
+    container.style.cssText = `
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 6px; 
+        margin-top: 10px; 
+        padding-top: 8px; 
+        border-top: 1px solid rgba(255,255,255,0.05);
+    `;
+
+    const d = dict[state.currentLang];
+    const formatList = (list) => {
+        if (!list || list.length === 0) return '-';
+        const str = list.join(', ');
+        return str.length > 15 ? str.substring(0, 12) + '...' : str;
+    };
+
+    const configs = [
+        { key: 'scenario', label: d.monitorScenario, action: viewActions.showScenarioView },
+        { key: 'current_emotion', label: d.monitorCurrentEmotion, action: viewActions.showCurrentEmotionView },
+        { key: 'target_emotion', label: d.monitorTargetEmotion, action: viewActions.showTargetEmotionView },
+        { key: 'playlist_length', label: d.monitorLength, action: viewActions.showPlaylistLengthView },
+        { key: 'music_preferences', label: d.monitorPref, action: viewActions.showGenreView }
+    ];
+
+    configs.forEach(cfg => {
+        const badge = document.createElement('div');
+        badge.className = 'state-badge';
+        badge.style.cssText = `
+            font-size: 10px; 
+            padding: 2px 8px; 
+            background: rgba(255,255,255,0.05); 
+            border-radius: 4px; 
+            color: var(--text-secondary); 
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        `;
+        badge.onmouseover = () => {
+            badge.style.background = 'rgba(255,255,255,0.1)';
+            badge.style.borderColor = 'rgba(255,255,255,0.1)';
+            badge.style.color = 'var(--text-primary)';
+        };
+        badge.onmouseout = () => {
+            badge.style.background = 'rgba(255,255,255,0.05)';
+            badge.style.borderColor = 'transparent';
+            badge.style.color = 'var(--text-secondary)';
+        };
+
+        let value = collectedState[cfg.key];
+        if (Array.isArray(value)) value = formatList(value);
+        
+        badge.innerHTML = `<span style="opacity:0.5; margin-right:4px;">${cfg.label}:</span><b>${value}</b>`;
+        badge.onclick = (e) => {
+            e.stopPropagation();
+            // Assuming hideAiChat logic is handled externally or via dom methods
+            if (typeof hideAiChat === 'function') hideAiChat();
+            cfg.action();
+        };
+        container.appendChild(badge);
+    });
+
+    return container;
+}
+
 export function addChatMessage(text, isUser = false, tracks = []) {
     if (!dom.chatMessages) return;
     const row = document.createElement('div');
@@ -146,6 +256,16 @@ export function addChatMessage(text, isUser = false, tracks = []) {
             bubble.appendChild(replaceBtn);
         }
     }
+    
+    // 添加状态监控组件 (仅 V2 模式下的 AI 回复)
+    if (!isUser && state.aiVersion === 'v2') {
+        // 保证全局只有一个最新的监控面板
+        if (currentMonitorEl && currentMonitorEl.parentNode) {
+            currentMonitorEl.remove();
+        }
+        currentMonitorEl = renderStateMonitor(state.v2CollectedState);
+        bubble.appendChild(currentMonitorEl);
+    }
 
     row.appendChild(avatar);
     row.appendChild(bubble);
@@ -198,7 +318,7 @@ export const handleChatSend = async () => {
             }
 
             // 阶段 1: 意图
-            const intentResp = await getQwenV2Intent(text, state.v2CollectedState, state.v2Round, state.currentLang);
+            const intentResp = await getQwenV2Intent(text, state.v2CollectedState, state.v2Round, state.v2LastRecomRound, state.currentLang);
             state.v2CollectedState = intentResp.collected_state;
             state.v2Round++;
 
@@ -247,6 +367,9 @@ export const handleChatSend = async () => {
                         .flat()
                         .map(idx => allCandidates[idx])
                         .filter(t => !!t);
+                    
+                    // 更新上一次推荐的轮次
+                    state.v2LastRecomRound = state.v2Round;
                     
                     // 额外安全校验：如果 AI 抽风返回的长度不对，这里记录一下
                     console.log(`%c [Curation] Predicted Length: ${state.v2CollectedState.playlist_length}, Actual Selection: ${finalTracks.length} `, "background: #ff4757; color: #fff;");
@@ -341,6 +464,9 @@ export const handleChatSend = async () => {
             }
         }
 
+        // 无论何种版本，递增对话轮次
+        state.v2Round++;
+
         const indicator = document.getElementById(thinkingId);
         if (indicator) indicator.remove();
         addChatMessage(finalMessage, false, finalTracks);
@@ -362,6 +488,13 @@ export function hideAiChat() {
 }
 
 export function showAiChat() {
+    // 如果是第一次打开且没有监控面板，尝试注入欢迎语面板
+    if (!currentMonitorEl) {
+        initChatWelcomeMonitor();
+    }
+    
+    // 强制刷新面板数据，防止手动微调后 UI 未同步
+    refreshStateMonitor();
     if (dom.appPanel) {
         dom.appPanel.classList.remove('show-playlist');
         dom.appPanel.classList.add('ai-active');
