@@ -57,16 +57,20 @@ export async function getQwenV2Intent(userInput, collectedState, round, lastReco
    - 上次推荐轮次: ${lastRecomRound}
    - **规则 A (闲聊保护)**: 为了避免频繁推歌，如果距离上次推荐不足 2 轮 (即 \`round - lastRecomRound < 2\`)，即使信息已全，除非用户【明确要求】立刻推歌（如："give me the list", "推歌"），否则应优先设为 \`should_trigger_recommendation: false\` 并进行共情聊天。
    - **规则 B (信息完备度)**: scenario, current_emotion, target_emotion 是必填项。
+   - **规则 C (持久性原则)**: 除非用户明确要求“重置”、“清除”或“更改”某个信息，否则你必须【保留】\`collected_state\` 中已有的所有信息。你只能在原有基础上进行增量补充或精细化修正。
 
 # Data Dictionary (Output JSON)
 - is_complete (boolean): 以上必填项各至少包含一个元素时为 true。
 - should_trigger_recommendation (boolean): 是否应立即开始生成音乐。基于上述 Pacing 规则判断。
 - missing_required_fields (string[]): 仍为空数组的必要特征。
 - follow_up_question (string|null): 不推荐时生成的追问或安抚。
-- collected_state (object): 包含场景、情绪、偏好等字段。
-    * scenario (string[]): 场景标签数组。
-    * current_emotion (string[]): 当前情绪标签数组。
-    * target_emotion (string[]): 目标情绪标签数组。
+- collected_state (object): 包含以下字段：
+    * scenario (string[]): 场景。
+    * current_emotion (string[]): 当前情绪。
+    * target_emotion (string[]): 目标情绪。
+    * music_preferences (string[]): 用户选中的音乐流派/风格标签。
+    * language_preference (string[]): 语言偏好。
+    * playlist_length (number): 期望的歌单长度。
 
 示例结构：
 {

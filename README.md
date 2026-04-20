@@ -27,6 +27,7 @@
   - **V2 (Structured) 增强版**: 
     - **多维采集流**: 包含流派、场景、双向情绪及歌单长度的专属采集视图，支持在对话前预设状态。
     - **实时状态监控**: 对话界面下方集成动态监控面板，支持标签点击回溯修改。
+    - **“立即推歌” (Recommend Now)**: 监控面板内置一键执行按钮，支持跳过意图判断与冷却期，直接基于当前状态强制生成歌单。
     - **推荐节奏控制**: 引入“冷却期”算法，强制在两次推荐间进行至少 2 轮情感对话（除非用户明确要求），提升交互的自然度。
     - **状态持久化**: 核心偏好标签支持 `localStorage` 记忆，并在 V2 引擎初始化时自动同步。
   - **V1 (Stateless)**: 纯上下文驱动的推理引擎。由 LLM 根据聊天记录自行推断意图并执行三阶段搜索编排。
@@ -74,6 +75,7 @@ This project is a Web-based music application built on top of the Spotify API. I
   - **V2 (Structured) Enhanced**: 
     - **Multi-Dimensional Onboarding**: Custom views for Genre, Scenario, Bi-directional Emotions, and Playlist Length.
     - **Real-Time State Monitor**: Integrated dashboard in the chat UI with interactive tags for quick settings adjustment.
+    - **Recommend Now**: A dedicated CTA within the monitor to bypass intent/pacing logic and force playlist generation based on the current state.
     - **Recommendation Pacing**: A "Cooling Period" algorithm that enforces at least 2 turns of dialogue between playlists (unless explicitly requested).
     - **State Persistence**: Core preferences are synced with `localStorage` and automatically restored for V2.
   - **Language Consistency**: Ensures AI responses (messages/follow-ups) strictly match the user's latest input language.

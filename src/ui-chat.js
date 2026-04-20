@@ -78,6 +78,9 @@ function renderStateMonitor(collectedState) {
         { key: 'music_preferences', label: d.monitorPref, action: viewActions.showGenreView }
     ];
 
+    const badgeList = document.createElement('div');
+    badgeList.style.cssText = `display: flex; flex-wrap: wrap; gap: 6px; flex: 1;`;
+
     configs.forEach(cfg => {
         const badge = document.createElement('div');
         badge.className = 'state-badge';
@@ -108,12 +111,29 @@ function renderStateMonitor(collectedState) {
         badge.innerHTML = `<span style="opacity:0.5; margin-right:4px;">${cfg.label}:</span><b>${value}</b>`;
         badge.onclick = (e) => {
             e.stopPropagation();
-            // Assuming hideAiChat logic is handled externally or via dom methods
             if (typeof hideAiChat === 'function') hideAiChat();
             cfg.action();
         };
-        container.appendChild(badge);
+        badgeList.appendChild(badge);
     });
+
+    container.appendChild(badgeList);
+
+    // 添加“立即推歌”动作按钮
+    const actionBtn = document.createElement('button');
+    actionBtn.className = 'monitor-action-btn';
+    const isZh = state.currentLang === 'zh';
+    actionBtn.innerHTML = `${icons.sparklesIconSVG} <span>${isZh ? '立即推歌' : 'Recommend Now'}</span>`;
+    actionBtn.style.cssText = `
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        background: var(--accent); color: black; border: none; padding: 6px;
+        border-radius: 6px; font-weight: bold; font-size: 11px; cursor: pointer;
+    `;
+    actionBtn.onclick = (e) => {
+        e.stopPropagation();
+        triggerImmediateRecommendation();
+    };
+    container.appendChild(actionBtn);
 
     return container;
 }
@@ -273,6 +293,79 @@ export function addChatMessage(text, isUser = false, tracks = []) {
     dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
 }
 
+/**
+ * 强制触发立即推歌流程 (跳过 Phase 1)
+ */
+async function triggerImmediateRecommendation() {
+    const workflowMode = 'v2';
+    const isZh = state.currentLang === 'zh';
+    
+    // 显示加载状态
+    const thinkingId = 'thinking-force-' + Date.now();
+    const thinkingRow = document.createElement('div');
+    thinkingRow.id = thinkingId;
+    thinkingRow.className = 'chat-row ai';
+    const indicatorText = isZh ? '正在为您火速生成歌单...' : 'Accelerating playlist generation...';
+    
+    thinkingRow.innerHTML = `
+        <div class="chat-avatar">${icons.robotIconSVG}</div>
+        <div class="chat-bubble ai">${indicatorText} <small style="opacity: 0.5; font-size: 10px;">[FORCE]</small></div>
+    `;
+    dom.chatMessages.appendChild(thinkingRow);
+    dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+
+    try {
+        let finalMessage = "";
+        let finalTracks = [];
+
+        // 阶段 2: 分阶段生成搜索词
+        const queryResp = await getQwenV2Queries(state.v2CollectedState, state.currentLang);
+        
+        // 并行处理搜索 (代码复用逻辑)
+        const stages = ['match', 'transition', 'target'];
+        const stageResults = await Promise.all(stages.map(async (stage) => {
+            const queries = queryResp[stage] || [];
+            const searchPromises = queries.map(async (q) => {
+                const data = await searchSpotify(q, 'track', state.userCountry);
+                return (data?.tracks?.items?.slice(0, 3) || []).map(track => ({ ...track, v2Stage: stage }));
+            });
+            const results = await Promise.all(searchPromises);
+            return results.flat();
+        }));
+
+        const rawCandidates = stageResults.flat();
+        const seenUris = new Set();
+        const allCandidates = [];
+        rawCandidates.forEach(t => {
+            if (!seenUris.has(t.uri)) {
+                seenUris.add(t.uri);
+                allCandidates.push(t);
+            }
+        });
+
+        if (allCandidates.length > 0) {
+            const metadata = allCandidates.map((t, i) => `[${i}] [${t.v2Stage.toUpperCase()}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`).join('\n');
+            const curateResp = await finalizeQwenV2Recommendation(state.v2CollectedState, metadata, state.currentLang);
+            finalMessage = curateResp.message;
+            finalTracks = curateResp.playlist_plan.map(p => p.selected_indices).flat().map(idx => allCandidates[idx]).filter(t => !!t);
+            
+            // 成功推歌后更新最后轮次
+            state.v2LastRecomRound = state.v2Round;
+        } else {
+            finalMessage = isZh ? "没能找到合适的曲目，请试着微调一下设置。" : "Couldn't find any matches, try adjusting the settings.";
+        }
+
+        const indicator = document.getElementById(thinkingId);
+        if (indicator) indicator.remove();
+        addChatMessage(finalMessage, false, finalTracks);
+    } catch (err) {
+        console.error("Force recommendation error:", err);
+        const indicator = document.getElementById(thinkingId);
+        if (indicator) indicator.remove();
+        addChatMessage(isZh ? "抱歉，生成过程中遇到了困难。" : "Sorry, I hit a snag while generating.", false);
+    }
+}
+
 export const handleChatSend = async () => {
     if (!dom.chatInput) return;
     const text = dom.chatInput.value.trim();
@@ -319,7 +412,18 @@ export const handleChatSend = async () => {
 
             // 阶段 1: 意图
             const intentResp = await getQwenV2Intent(text, state.v2CollectedState, state.v2Round, state.v2LastRecomRound, state.currentLang);
-            state.v2CollectedState = intentResp.collected_state;
+            
+            // 智能合并：仅在 AI 返回有效新值时更新，防止已有字段被清空
+            if (intentResp.collected_state) {
+                for (const key in intentResp.collected_state) {
+                    const newVal = intentResp.collected_state[key];
+                    if (Array.isArray(newVal)) {
+                        if (newVal.length > 0) state.v2CollectedState[key] = newVal;
+                    } else if (newVal !== undefined && newVal !== null && newVal !== "") {
+                        state.v2CollectedState[key] = newVal;
+                    }
+                }
+            }
             state.v2Round++;
 
             if (intentResp.should_trigger_recommendation) {
