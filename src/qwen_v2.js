@@ -57,7 +57,8 @@ export async function getQwenV2Intent(userInput, collectedState, round, lastReco
    - 上次推荐轮次: ${lastRecomRound}
    - **规则 A (闲聊保护)**: 为了避免频繁推歌，如果距离上次推荐不足 2 轮 (即 \`round - lastRecomRound < 2\`)，即使信息已全，除非用户【明确要求】立刻推歌（如："give me the list", "推歌"），否则应优先设为 \`should_trigger_recommendation: false\` 并进行共情聊天。
    - **规则 B (信息完备度)**: scenario, current_emotion, target_emotion 是必填项。
-   - **规则 C (持久性原则)**: 除非用户明确要求“重置”、“清除”或“更改”某个信息，否则你必须【保留】\`collected_state\` 中已有的所有信息。你只能在原有基础上进行增量补充或精细化修正。
+   - **规则 C (持久性原则)**: 除非用户明确要求“重置”、“清除”或“更改”某个信息，否则你必须【保留】\`collected_state\` 中已有的所有信息。
+   - **规则 D (严禁过度追问/强迫做选择题)**: 如果用户给出的大致情绪（如“放松”、“冷静”、“兴奋”）已经能表达基本诉求，【必须立刻全盘接受】并作为字符串填入 target_emotion 等数组中。绝对不允许嫌弃它太笼统而拒绝记录，严禁抛出选择题（如“你是想生理放松还是心理放松”）把用户卡在死循环里反复追问细节。
 
 # Data Dictionary (Output JSON)
 - is_complete (boolean): 以上必填项各至少包含一个元素时为 true。
@@ -175,7 +176,7 @@ export async function finalizeQwenV2Recommendation(collectedState, candidates, l
 3. **去重与多样性**：
    - 绝对禁止重复选择：即使列表中出现了相同的曲目，在该歌单中也只能选择其中一个 index，严禁同一首歌出现两次。
    - 艺人分散度：尽量避免一个歌单中大部分歌曲来自同一艺人。
-4. **重要：语言一致性**。输出的 \`message\` 文案必须与用户在对话历史中使用的主要语言保持一致。
+4. **强语言约束 (CRITICAL)**：无论上面的角色指令是什么语言，你最终输出的 \`message\` 中文案必须强制使用 ${lang === 'zh' ? '中文 (zh-CN)' : '英文 (English)'} 撰写。
 5. 只能返回 JSON。
 
 # Data Dictionary (Output JSON)
