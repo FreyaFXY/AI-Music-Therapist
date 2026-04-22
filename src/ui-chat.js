@@ -5,7 +5,7 @@ import { searchSpotify, playTracks, queueTrack } from './api.js';
 import { getDeviceId } from './player.js';
 import { getQwenRecommendationQueries, finalizeQwenRecommendation } from './qwen.js';
 import { getQwenV1Intent, getQwenV1Queries, finalizeQwenV1Recommendation } from './qwen_v1.js';
-import { getQwenV2Intent, getQwenV2Queries, finalizeQwenV2Recommendation } from './qwen_v2.js';
+import { getQwenV2Intent, getQwenV2Queries, finalizeQwenV2Recommendation, getQwenV2CompanionResponse } from './qwen_v2.js';
 import { renderTrackList } from './ui-player.js';
 
 let currentMonitorEl = null;
@@ -400,34 +400,141 @@ export const handleChatSend = async () => {
         let finalTracks = [];
 
         if (state.aiVersion === 'v2') {
-            // --- Qwen V2 流程 ---
-            
-            // 初始化/同步 collected_state 的环境信息
-            if (state.v2CollectedState.music_preferences.length === 0 && state.userTags.length > 0) {
-                state.v2CollectedState.music_preferences = [...state.userTags];
-            }
-            if (state.v2CollectedState.language_preference.length === 0) {
-                state.v2CollectedState.language_preference = [state.currentLang, "English"];
-            }
+            // --- Qwen V2 陪伴模式拦截 ---
+            if (state.v2CompanionMode) {
+                state.v2CompanionTurn++;
+                
+                // 请求心理专家进行陪伴回复
+                const companionResp = await getQwenV2CompanionResponse(text, state.v2CompanionTurn, state.currentLang);
+                
+                if (companionResp.ready_for_recommendation) {
+                    // 解除相伴模式，回归正常推歌流程
+                    state.v2CompanionMode = false;
+                    state.v2CompanionTurn = 0;
+                    finalMessage = state.currentLang === 'zh' ? "看来你的心情平复了一些。为你挑选几首合适的音乐吧！" : "Looks like you are feeling a bit better. Let's find some music for you!";
+                    
+                    // 模拟触发推歌指令，为了方便我们可以立刻在下一轮引导用户，
+                    // 但为了无缝体验，我们手动触发一次完全的 Phase 2
+                    
+                    // [注意] 为了不让本次请求过于复杂，直接在这里复用阶段2/3逻辑
+                    const queryResp = await getQwenV2Queries(state.v2CollectedState, state.currentLang);
+                    const stages = ['match', 'transition', 'target'];
+                    const stageResults = await Promise.all(stages.map(async (stage) => {
+                        const queries = queryResp[stage] || [];
+                        const searchPromises = queries.map(async (q) => {
+                            const data = await searchSpotify(q, 'track', state.userCountry);
+                            return (data?.tracks?.items?.slice(0, 3) || []).map(track => ({ ...track, v2Stage: stage }));
+                        });
+                        const results = await Promise.all(searchPromises);
+                        return results.flat();
+                    }));
 
-            // 阶段 1: 意图
-            const intentResp = await getQwenV2Intent(text, state.v2CollectedState, state.v2Round, state.v2LastRecomRound, state.currentLang);
-            
-            // 智能合并：仅在 AI 返回有效新值时更新，防止已有字段被清空
-            if (intentResp.collected_state) {
-                for (const key in intentResp.collected_state) {
-                    const newVal = intentResp.collected_state[key];
-                    if (Array.isArray(newVal)) {
-                        if (newVal.length > 0) state.v2CollectedState[key] = newVal;
-                    } else if (newVal !== undefined && newVal !== null && newVal !== "") {
-                        state.v2CollectedState[key] = newVal;
+                    const rawCandidates = stageResults.flat();
+                    const seenUris = new Set();
+                    const allCandidates = [];
+                    rawCandidates.forEach(t => {
+                        if (!seenUris.has(t.uri)) {
+                            seenUris.add(t.uri);
+                            allCandidates.push(t);
+                        }
+                    });
+
+                    if (allCandidates.length > 0) {
+                        const metadata = allCandidates.map((t, i) => `[${i}] [${t.v2Stage.toUpperCase()}] ${t.name} - ${t.artists.map(a => a.name).join(', ')}`).join('\n');
+                        const curateResp = await finalizeQwenV2Recommendation(state.v2CollectedState, metadata, state.currentLang);
+                        finalMessage = companionResp.message + "\n\n" + curateResp.message;
+                        finalTracks = curateResp.playlist_plan.map(p => p.selected_indices).flat().map(idx => allCandidates[idx]).filter(t => !!t);
+                        state.v2LastRecomRound = state.v2Round;
+                    } else {
+                        finalMessage = companionResp.message + "\n\n" + (state.currentLang === 'zh' ? "但我没能找到合适的曲目。" : "But I couldn't find any matches.");
+                    }
+                } else {
+                    // 继续陪伴模式
+                    finalMessage = companionResp.message;
+                }
+            } else {
+                // --- Qwen V2 正常流程 ---
+                
+                // 初始化/同步 collected_state 的环境信息
+                if (state.v2CollectedState.music_preferences.length === 0 && state.userTags.length > 0) {
+                    state.v2CollectedState.music_preferences = [...state.userTags];
+                }
+                if (state.v2CollectedState.language_preference.length === 0) {
+                    state.v2CollectedState.language_preference = [state.currentLang, "English"];
+                }
+
+                // 阶段 1: 意图
+                const intentResp = await getQwenV2Intent(text, state.v2CollectedState, state.v2Round, state.v2LastRecomRound, state.currentLang);
+                
+                // 智能合并：仅在 AI 返回有效新值时更新，防止已有字段被清空
+                if (intentResp.collected_state) {
+                    for (const key in intentResp.collected_state) {
+                        const newVal = intentResp.collected_state[key];
+                        if (Array.isArray(newVal)) {
+                            if (newVal.length > 0) state.v2CollectedState[key] = newVal;
+                        } else if (newVal !== undefined && newVal !== null && newVal !== "") {
+                            state.v2CollectedState[key] = newVal;
+                        }
                     }
                 }
-            }
-            state.v2Round++;
+                state.v2Round++;
 
-            if (intentResp.should_trigger_recommendation) {
-                // 阶段 2: 分阶段生成搜索词
+                // 检测是否触发陪伴模式
+                if (intentResp.trigger_companion_mode) {
+                    state.v2CompanionMode = true;
+                    state.v2CompanionTurn = 1;
+                    // 自动播放环境背景音，替换播放列表但不显示聊天卡片
+                    if (intentResp.ambient_query && getDeviceId()) {
+                        try {
+                            const data = await searchSpotify(intentResp.ambient_query, 'track', state.userCountry);
+                            if (data?.tracks?.items) {
+                                // 1. 去重（防止同一首歌出现多次）
+                                const uniqueTracks = [];
+                                const seenNames = new Set();
+                                for (const t of data.tracks.items) {
+                                    if (!seenNames.has(t.name)) {
+                                        seenNames.add(t.name);
+                                        uniqueTracks.push(t);
+                                    }
+                                }
+                                
+                                // 2. 取前 10 首并赋予内部 ID
+                                const top10 = uniqueTracks.slice(0, 10).map(t => ({
+                                    ...t, 
+                                    localId: Date.now() + Math.random(), 
+                                    v2Stage: 'ambient'
+                                }));
+
+                                if (top10.length > 0) {
+                                    // 3. 替换播放列表引擎
+                                    state.recentTracks = top10;
+                                    
+                                    // 4. 下达播放指令
+                                    const allUris = top10.map(t => t.uri);
+                                    await playTracks(allUris, getDeviceId());
+                                    state.currentPlayingUri = top10[0].uri;
+                                    
+                                    // 5. 更新底部播放器 UI
+                                    renderTrackList();
+                                    if (dom.nowPlayingTitle) dom.nowPlayingTitle.textContent = top10[0].name;
+                                    if (dom.nowPlayingArtist) dom.nowPlayingArtist.textContent = top10[0].artists.map(a => a.name).join(', ');
+                                    if (dom.nowPlayingArt && top10[0].album?.images?.[0]) dom.nowPlayingArt.src = top10[0].album.images[0].url;
+                                    
+                                    console.log('[V2 Companion] Silently replaced playlist with 10 unique ambient tracks.');
+                                }
+                            }
+                        } catch(e) {
+                            console.error('[V2 Companion] Ambient search/play failed', e);
+                        }
+                    }
+                    
+                    // 请求第一句心理专家的慰问
+                    const companionResp = await getQwenV2CompanionResponse(text, state.v2CompanionTurn, state.currentLang);
+                    finalMessage = companionResp.message;
+                    finalTracks = []; // 【关键】置空 finalTracks，拦截聊天气泡里的推歌 UI 卡片渲染
+
+                } else if (intentResp.should_trigger_recommendation) {
+                    // 阶段 2: 分阶段生成搜索词
                 const queryResp = await getQwenV2Queries(state.v2CollectedState, state.currentLang);
                 
                 // 并行处理三个阶段的搜索 (match, transition, target)
@@ -483,6 +590,7 @@ export const handleChatSend = async () => {
             } else {
                 finalMessage = intentResp.follow_up_question;
             }
+        }
         } else if (state.aiVersion === 'v1') {
             // --- Qwen V1 流程 (无状态，纯上下文驱动) ---
             

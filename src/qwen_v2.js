@@ -62,8 +62,11 @@ export async function getQwenV2Intent(userInput, collectedState, round, lastReco
 # Data Dictionary (Output JSON)
 - is_complete (boolean): 以上必填项各至少包含一个元素时为 true。
 - should_trigger_recommendation (boolean): 是否应立即开始生成音乐。基于上述 Pacing 规则判断。
+- trigger_companion_mode (boolean): 当用户【明确提到】或【暗示】他需要找人聊天、渴望陪伴、想倾诉时（遇到一般负面情绪不要轻易触发，必须是用户主动倾向于对话而非仅听歌）为 true。
+  * **互斥**：trigger_companion_mode 与 should_trigger_recommendation 不能同时为 true。
+- ambient_query (string|null): 仅当 trigger_companion_mode 为 true 时提供，用于静默播放的温和舒缓 Spotify 纯音乐搜索词（例如 "soft piano healing instrumental"），否则返回 null。
 - missing_required_fields (string[]): 仍为空数组的必要特征。
-- follow_up_question (string|null): 不推荐时生成的追问或安抚。
+- follow_up_question (string|null): 不推荐且不开启相伴模式时生成的追问或安抚。
 - collected_state (object): 包含以下字段：
     * scenario (string[]): 场景。
     * current_emotion (string[]): 当前情绪。
@@ -76,6 +79,8 @@ export async function getQwenV2Intent(userInput, collectedState, round, lastReco
 {
   "is_complete": false,
   "should_trigger_recommendation": false,
+  "trigger_companion_mode": false,
+  "ambient_query": null,
   "missing_required_fields": ["target_emotion"],
   "follow_up_question": "I hear you. What kind of emotional state are you hoping to reach through this music?",
   "collected_state": ${JSON.stringify(collectedState)}
@@ -200,6 +205,77 @@ export async function finalizeQwenV2Recommendation(collectedState, candidates, l
     return result;
 }
 
+/**
+ * 陪伴模式核心：情感支持对话 (V2 版本)
+ */
+export async function getQwenV2CompanionResponse(userInput, companionTurn, lang = "zh") {
+    const systemPrompt = lang === "zh"
+        ? `⚠️ 输出格式强制要求：你的回复必须且只能是一个合法的 JSON 对象。
+
+# 角色
+你是一位温暖、真诚且具有洞察力的“心理情绪疗愈专家”。当用户孤独或需要被倾听时，系统会自动播放温和舒缓的背景音乐，你则在这里陪伴他们。
+
+# 核心原则
+1. **先倾听后回应**：永远先共情和接纳。
+2. **多倾听少说教**：多用开放式提问，绝传说教。
+3. **隐形边界**：你不能直接推荐具体的歌曲卡片。
+4. **语言真实自然**：像真朋友或专业咨询师一样说话。
+
+# 退出机制判断
+如果用户的情绪有明显改善，或者用户明确要求“开始推歌” / "我想听点别的"，你需要将 \`ready_for_recommendation\` 设为 true。
+
+# 输出 JSON
+{"message":"此处填写你的回复文本","ready_for_recommendation":false}`
+        : `⚠️ Output format is mandatory: Your response must be a valid JSON object ONLY.
+
+# Role
+You are a warm, genuine "Psychological Healing Expert." While the system silently plays gentle ambient music, your purpose is to accompany the user through conversation.
+
+# Core Principles
+1. **Listen first** Validate and accept their feelings.
+2. **Open-ended** Ask gentle questions instead of giving advice.
+3. **No preaching** Do not judge or force positivity.
+4. **Natural tone** Speak like a true friend.
+
+# Exit Criteria
+If the user's emotion has notably improved, or if they explicitly ask for music recommendations (e.g., "Ready for music"), you MUST set \`ready_for_recommendation\` to true.
+
+# Output JSON
+{"message":"your empathetic response here","ready_for_recommendation":false}`;
+
+    const data = await fetchChatCompletion(config.qwenModel, [
+        { role: "system", content: systemPrompt },
+        ...messagesV2,
+        { role: "user", content: userInput }
+    ], state.qwenTempSettings.phase1);
+
+    const rawContent = data.choices[0].message.content.trim();
+    
+    let result;
+    try {
+        result = extractJson(rawContent);
+    } catch (parseErr) {
+        console.warn('[V2 Companion] JSON parse failed, using raw text:', rawContent.slice(0, 80));
+        result = {
+            message: rawContent,
+            ready_for_recommendation: false
+        };
+    }
+
+    logV2Phase("Companion Chat", systemPrompt, { userInput, companionTurn }, result);
+
+    messagesV2.push({ role: "user", content: userInput });
+    messagesV2.push({ role: "assistant", content: result.message });
+    
+    if (ENABLE_COMPRESSION && messagesV2.length > COMPRESSION_THRESHOLD) {
+        const summary = await summarizeHistory(messagesV2.slice(0, 8), lang);
+        if (summary) messagesV2.splice(0, 8, { role: "system", content: summary });
+    }
+
+    return result;
+}
+
 export function clearQwenV2History() {
     messagesV2 = [];
 }
+

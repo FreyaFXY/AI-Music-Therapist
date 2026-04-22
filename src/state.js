@@ -50,6 +50,9 @@ export const state = {
         music_preferences: [],
         language_preference: []
     },
+    // V2 陪伴模式独占状态
+    v2CompanionMode: false,
+    v2CompanionTurn: 0,
     // AI 生成参数设置
     qwenTempSettings: {
         phase1: 0.7,
