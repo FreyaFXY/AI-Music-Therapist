@@ -56,7 +56,32 @@
 12. **`src/qwen_v2.js`**: 结构化编排引擎，支持复杂的意图提取、场景锁定与全自动策展。
 13. **`worker.js`**: (Cloudflare Worker) 位于全球边缘的代理脚本，负责后端密钥注入与跨域治理。
 
+### 部署指南
+
+本项目由 **前端静态页面 (Vite + GitHub Pages)** 和 **边缘代理服务 (Cloudflare Worker)** 两部分组成。
+
+#### 1. 前端页面部署 (GitHub Pages)
+项目配置了 GitHub Actions 自动化工作流。当代码推送到 `main` 分支时，会自动构建并部署到 `gh-pages` 分支。
+1. **配置 GitHub Secrets**：
+   在 GitHub 仓库的 **Settings -> Secrets and variables -> Actions** 下，添加以下 Repository secrets：
+   - `VITE_QWEN_API_KEY`: 您的通义千问 API Key。
+2. **启用 GitHub Pages**：
+   在仓库的 **Settings -> Pages** 下，将 **Build and deployment -> Source** 设置为 "Deploy from a branch"，并选择 `gh-pages` 分支。
+3. **Spotify 开发者配置**：
+   在 Spotify Developer Dashboard 中，将您的应用重定向 URI (Redirect URIs) 设置为：
+   - 开发环境：`https://127.0.0.1:5173/`
+   - 生产环境：`https://<您的GitHub用户名>.github.io/CSCI534-Project/`
+
+#### 2. 边缘代理服务部署 (Cloudflare Worker)
+若要使用零密钥暴露模式（Zero-Key Exposure），需部署 Cloudflare Worker：
+1. 在 Cloudflare 控制台新建一个 Worker。
+2. 将项目根目录下的 `worker.js` 代码复制并粘贴至 Worker 编辑器中。
+3. 在 Worker 的 **Settings -> Variables** 下，添加并加密以下环境变量：
+   - `QWEN_API_KEY`
+4. 部署后，将生成的 Worker URL 配置到前端 Debug 面板中。
+
 ---
+
 
 ## English Version
 
@@ -100,3 +125,27 @@ This project is a Web-based music application built on top of the Spotify API. I
 11. **`src/qwen_v1.js`**: Stateless inference logic for context-aware query generation.
 12. **`src/qwen_v2.js`**: State-aware orchestration tracking multi-turn user intent.
 13. **`worker.js`**: (Cloudflare Worker) Edge proxy for credential injection and CORS governance.
+
+### Deployment Guide
+
+This project consists of two parts: **Frontend Static Site (Vite + GitHub Pages)** and **Edge Proxy Service (Cloudflare Worker)**.
+
+#### 1. Frontend Deployment (GitHub Pages)
+The project includes a GitHub Actions workflow. When code is pushed to the `main` branch, it automatically builds and deploys to the `gh-pages` branch.
+1. **Configure GitHub Secrets**:
+   Under **Settings -> Secrets and variables -> Actions** in your GitHub repository, add the following Repository secrets:
+   - `VITE_QWEN_API_KEY`: Your Tongyi Qwen API Key.
+2. **Enable GitHub Pages**:
+   Under **Settings -> Pages** in your repository, set **Build and deployment -> Source** to "Deploy from a branch", and select the `gh-pages` branch.
+3. **Spotify Developer Configuration**:
+   In the Spotify Developer Dashboard, configure your app's Redirect URIs:
+   - Development: `https://127.0.0.1:5173/`
+   - Production: `https://<your-github-username>.github.io/CSCI534-Project/`
+
+#### 2. Edge Proxy Deployment (Cloudflare Worker)
+To enable the Zero-Key Exposure mode, deploy the Cloudflare Worker:
+1. Create a new Worker in the Cloudflare Dashboard.
+2. Copy and paste the code from `worker.js` in the project root into the Worker editor.
+3. Under **Settings -> Variables** in the Worker dashboard, add and encrypt the following environment variables:
+   - `QWEN_API_KEY`
+4. Once deployed, configure the generated Worker URL in the frontend's Debug panel.
