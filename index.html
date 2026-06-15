@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Music-therapy Chatbot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/CSCI534-Project/assets/index-BPvKbV-j.js"></script>
+  <link rel="modulepreload" crossorigin href="/CSCI534-Project/assets/rolldown-runtime-lhHHWwHU.js">
+  <link rel="modulepreload" crossorigin href="/CSCI534-Project/assets/preload-helper-BptKiZbp.js">
+  <link rel="modulepreload" crossorigin href="/CSCI534-Project/assets/state-B6ZF3zp-.js">
+  <link rel="modulepreload" crossorigin href="/CSCI534-Project/assets/ai-service-IyTtD4IE.js">
+  <link rel="stylesheet" crossorigin href="/CSCI534-Project/assets/index-CFNtPMr4.css">
+</head>
+
+<body>
+  <!-- 纯色背景应用 (通过 CSS 变量控制) -->
+  <div class="app-wrapper">
+
+    <!-- 绝对定位的全局控制栏 (置于一切视图之上) -->
+    <div
+      style="position: absolute; top: 15px; right: 20px; z-index: 999; display: flex; gap: 10px; align-items: center;">
+      <button id="lang-toggle-btn" class="btn secondary small"
+        style="padding: 2px 10px; background: rgba(0,0,0,0.3); backdrop-filter: blur(8px);">EN</button>
+      <button id="theme-toggle-btn" class="theme-icon-btn"
+        style="background: rgba(0,0,0,0.3); backdrop-filter: blur(8px);" title="切换主题">
+        <svg id="theme-icon-svg" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2"
+          fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+      <!-- Debug Toggle Button -->
+      <button id="debug-toggle-btn" class="theme-icon-btn"
+        style="background: rgba(0,0,0,0.3); backdrop-filter: blur(8px);" title="Debug 选项">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="m8 2 1.88 1.88"></path>
+          <path d="M14.12 3.88 16 2"></path>
+          <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path>
+          <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path>
+          <path d="M12 20v-9"></path>
+          <path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path>
+          <path d="M6 13H2"></path>
+          <path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path>
+          <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path>
+          <path d="M18 13h4"></path>
+          <path d="M21 21c0-2.1-1.7-3.9-3.8-4"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div id="app" class="glass-panel">
+      <!-- 未登录界面 -->
+      <div id="login-view" class="view active">
+        <h1 id="ui-title">...</h1>
+        <p id="ui-desc">...</p>
+        <button id="login-btn" class="btn primary">Connecting to Spotify</button>
+      </div>
+
+      <!-- 1. 邮箱登录界面 (Email Login - 登录后) -->
+      <div id="email-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-email-title"
+          style="margin-bottom: 25px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          User Identity</h2>
+        <div style="width: 100%; max-width: 320px; margin-bottom: 20px;">
+          <label id="ui-email-label"
+            style="display: block; font-size: 14px; margin-bottom: 8px; color: var(--text-secondary); text-align: left;">Email</label>
+          <input type="email" id="email-input" placeholder="example@email.com"
+            style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 12px 15px; border-radius: 12px; color: var(--text-primary); font-size: 16px; outline: none; transition: border-color 0.3s;">
+        </div>
+        <div
+          style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+            <input type="checkbox" id="remember-email-cb"
+              style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <span id="ui-remember-email-label">Remember my email</span>
+          </label>
+        </div>
+        <button id="email-next-btn" class="btn primary" style="width: 100%; max-width: 320px;">Next</button>
+      </div>
+
+      <!-- 2. 音乐流派选择界面 (Genre Selection - 邮箱后) -->
+      <div id="genre-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-genre-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Pick Your Vibes</h2>
+        <p id="ui-genre-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">Select at
+          least 3
+          genres to personalize your experience</p>
+
+        <div id="genre-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="genre-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="genre-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.1 场景选择界面 (Scenario Selection) -->
+      <div id="scenario-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-scenario-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Where are you now?</h2>
+        <p id="ui-scenario-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">Context helps
+          us understand your environment</p>
+        <div id="scenario-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="scenario-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="scenario-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.2 当前情绪界面 (Current Emotion Selection) -->
+      <div id="current-emotion-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-current-emotion-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          How are you feeling?</h2>
+        <p id="ui-current-emotion-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">
+          Identifying your state is the first step to healing</p>
+        <div id="current-emotion-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="current-emotion-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="current-emotion-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.3 目标情绪界面 (Target Emotion Selection) -->
+      <div id="target-emotion-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-target-emotion-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Where do you want to be?</h2>
+        <p id="ui-target-emotion-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 25px;">We'll
+          guide you there through melodies</p>
+        <div id="target-emotion-container"
+          style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin-bottom: 30px; max-height: 50%; overflow-y: auto; padding: 10px;">
+          <!-- Chips injected via JS -->
+        </div>
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="target-emotion-next-btn" class="btn primary disabled" disabled>Next</button>
+          <button id="target-emotion-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 2.4 歌单长度选择界面 (Playlist Length Selection) -->
+      <div id="playlist-length-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-playlist-length-title"
+          style="margin-bottom: 10px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Playlist Length</h2>
+        <p id="ui-playlist-length-desc" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 40px;">How
+          many songs would you like?</p>
+
+        <div style="width: 100%; max-width: 360px; margin-bottom: 50px; padding: 0 20px; box-sizing: border-box;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <span style="font-size: 14px; color: var(--text-secondary);">1</span>
+            <span id="playlist-length-value"
+              style="font-size: 42px; font-weight: 800; color: var(--accent); text-shadow: 0 0 20px rgba(29,185,84,0.3);">6</span>
+            <span style="font-size: 14px; color: var(--text-secondary);">18</span>
+          </div>
+          <input type="range" id="playlist-length-slider" min="1" max="18" value="6" step="1"
+            style="width: 100%; cursor: pointer; accent-color: var(--accent); background: var(--slider-bg); height: 6px; border-radius: 3px; appearance: none; -webkit-appearance: none; outline: none;">
+        </div>
+
+        <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px;">
+          <button id="playlist-length-next-btn" class="btn primary">Next</button>
+          <button id="playlist-length-skip-btn" class="btn secondary"
+            style="background: transparent; border: none; text-decoration: underline; font-size: 13px; color: var(--text-secondary); cursor: pointer; padding: 8px;">Skip
+            for now</button>
+        </div>
+      </div>
+
+      <!-- 3. 免责声明界面 (Disclaimer - 邮箱后) -->
+      <div id="disclaimer-view" class="view hidden"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; height: 100%; box-sizing: border-box;">
+        <h2 id="ui-disclaimer-title"
+          style="margin-bottom: 20px; background: var(--h1-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Disclaimer</h2>
+        <div id="ui-disclaimer-text"
+          style="width: 100%; max-width: 360px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 16px; font-size: 14px; line-height: 1.6; color: var(--text-primary); margin-bottom: 25px; border: 1px solid var(--glass-border); text-align: left;">
+          <!-- Content injected via i18n -->
+        </div>
+        <div
+          style="width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; text-align: left;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+            <input type="checkbox" id="accept-disclaimer-cb"
+              style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <span id="ui-accept-disclaimer-label">I accept the terms</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; opacity: 0.8;">
+            <input type="checkbox" id="remember-consent-cb"
+              style="width: 18px; height: 18px; accent-color: var(--accent);">
+            <span id="ui-remember-consent-label">Remember my choice</span>
+          </label>
+        </div>
+        <button id="disclaimer-accept-btn" class="btn primary" style="width: 100%; max-width: 360px;">Accept and
+          Start</button>
+      </div>
+
+      <!-- 已登录播放器界面 (水平扩展容器) -->
+      <div id="player-view" class="view hidden row-layout">
+
+        <!-- 左侧：当前播放核心区 -->
+        <div class="now-playing-container">
+          <div class="header">
+            <div class="user-info" style="display: flex; align-items: center; gap: 12px;">
+              <img id="user-avatar" src="" alt="" class="avatar hidden">
+              <span id="user-name" class="hidden">Loading...</span>
+              <button id="user-logout-btn" class="control-btn" title="User Logout"
+                style="opacity: 0.6; transition: opacity 0.3s;">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="8.5" cy="7" r="4"></circle>
+                  <line x1="18" y1="8" x2="23" y2="13"></line>
+                  <line x1="23" y1="8" x2="18" y2="13"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="now-playing-section">
+            <div class="album-art-wrapper">
+              <img id="now-playing-img" src="" alt="Album Art" />
+              <div class="playing-indicator hidden" id="playing-indicator">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+              </div>
+            </div>
+            <div class="track-info">
+              <h2 id="now-playing-title">...</h2>
+              <p id="now-playing-artist">...</p>
+            </div>
+
+            <!-- 新增的进度条区块 -->
+            <div class="progress-section">
+              <span id="progress-current" class="time-text">0:00</span>
+              <input type="range" id="progress-bar" class="progress-bar" value="0" min="0" max="100" step="0.1">
+              <span id="progress-total" class="time-text">0:00</span>
+            </div>
+
+            <div class="controls-wrapper"
+              style="position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; margin-top: 10px; min-height: 60px;">
+
+              <!-- 左侧占位保障中心按钮居中 -->
+              <div></div>
+
+              <!-- 主控按键组 -->
+              <div id="main-controls" class="controls hidden"
+                style="display: flex; gap: 20px; align-items: center; justify-content: center;">
+                <button id="rewind-btn" class="control-btn" title="快退 15秒"
+                  style="font-size: 14px; font-weight: 600; color: var(--text-secondary); background: transparent;">-15s</button>
+
+                <button id="prev-btn" class="control-btn" title="上一首" style="color: var(--text-primary); padding: 5px;">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                    <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+                  </svg>
+                </button>
+
+                <button id="play-pause-btn" class="control-btn" title="播放/暂停"
+                  style="color: var(--text-primary); padding: 5px;">
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
+                    <path d="M8 5v14l11-7z"></path>
+                  </svg>
+                </button>
+
+                <button id="next-btn" class="control-btn" title="下一首" style="color: var(--text-primary); padding: 5px;">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path>
+                  </svg>
+                </button>
+
+                <button id="forward-btn" class="control-btn" title="快进 15秒"
+                  style="font-size: 14px; font-weight: 600; color: var(--text-secondary); background: transparent;">+15s</button>
+              </div>
+
+              <!-- 播放模式与展开列表控制按钮组 -->
+              <div style="display: flex; justify-content: flex-end; align-items: center; gap: 5px;">
+                <button id="play-mode-btn" class="control-btn"
+                  style="color: var(--text-secondary); width: 32px; height: 32px;" title="循环播放">
+                  <svg id="mode-icon-svg" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
+                    stroke-width="2" fill="none">
+                    <polyline points="17 1 21 5 17 9"></polyline>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <polyline points="7 23 3 19 7 15"></polyline>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                  </svg>
+                </button>
+                <button id="ai-chat-btn" class="control-btn"
+                  style="color: var(--text-secondary); width: 32px; height: 32px;" title="AI 助手">
+                  <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </button>
+                <button id="toggle-playlist-btn" class="control-btn toggle-list-btn"
+                  style="color: var(--text-secondary);" title="展开/收起播放列表">
+                  <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- 开始播放按钮居中显示 -->
+              <button id="start-listen-btn" class="btn primary pulse hidden"
+                style="position: absolute; z-index: 10; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 30px; font-size: 16px; width: 200px;">开始聆听
+                (Start)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：抽屉播放列表区 -->
+        <div class="playlist-sidebar">
+          <div class="playlist-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 id="ui-queue-title">...</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <span id="track-count" class="track-count-badge">0</span>
+              <button id="add-track-btn" class="control-btn" title="..."
+                style="font-size: 24px; font-weight: 300; padding: 0 5px;">+</button>
+            </div>
+          </div>
+
+          <!-- 此处包含搜索列表 -->
+
+          <div class="track-list" id="track-list">
+            <!-- 歌曲列表动态渲染在这里 -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 独立搜索视图 -->
+      <div id="search-view"
+        style="position: absolute; top: 0; left: 100%; width: 100%; height: 100%; box-sizing: border-box; background: var(--bg-color); flex-direction: column; padding: 30px; display: flex; transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+          <button id="back-to-player-btn" class="control-btn"
+            style="padding: 0; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--btn-sec-bg);">
+            <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <h2 id="ui-search-title" style="margin: 0; font-size: 20px;">...</h2>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 5px;">
+          <select id="global-search-type">
+            <option value="track">...</option>
+            <option value="album">...</option>
+          </select>
+          <input type="text" id="global-search-input" placeholder="..."
+            style="flex: 1; border-radius: 12px; border: none; padding: 8px 15px; background: rgba(255,255,255,0.08); color: var(--text-primary); outline: none;">
+          <button id="global-search-btn" class="btn primary small" style="padding: 0 20px;">...</button>
+        </div>
+
+        <div id="search-breadcrumbs" class="hidden"
+          style="margin-bottom: 12px; font-size: 13px; color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 5px; padding: 8px; background: rgba(29,185,84,0.1); border-radius: 8px; width: fit-content;">
+          ...
+        </div>
+
+        <!-- 共用的列表视口 -->
+        <div id="global-search-results" class="track-list"
+          style="flex: 1; overflow-y: auto; padding-right: 5px; margin-top: 10px;">
+          <div
+            style="height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); opacity: 0.5;">
+            ...
+          </div>
+        </div>
+
+        <!-- 批量添加栏 -->
+        <div id="batch-add-container" class="hidden"
+          style="margin-top: 15px; display: flex; justify-content: space-between; align-items: center; padding-top: 15px; border-top: 1px solid var(--glass-border);">
+          <label
+            style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: var(--text-secondary);">
+            <input type="checkbox" id="select-all-cb" style="width:16px; height:16px; accent-color: var(--accent);">
+            <span>...</span>
+          </label>
+          <button id="batch-add-btn" class="btn primary small"
+            style="box-shadow: 0 4px 15px rgba(29,185,84,0.4); padding: 8px 24px;">...</button>
+        </div>
+      </div>
+
+      <!-- 重复添加警告面板 -->
+      <div id="duplicate-modal" class="hidden"
+        style="position: absolute; inset: 0; z-index: 2000; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px;">
+        <div
+          style="background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 35px 25px; border-radius: 20px; width: 85%; max-width: 320px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+          <h3 id="ui-dup-title"
+            style="margin-top: 0; text-align: center; color: #ffeb3b; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            ...</h3>
+          <p id="ui-dup-desc"
+            style="text-align: center; color: var(--text-primary); font-size: 14px; line-height: 1.6; margin-bottom: 25px;">
+            ...</p>
+          <label
+            style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 25px; font-size: 13px; color: var(--text-secondary); cursor: pointer;">
+            <input type="checkbox" id="skip-duplicate-cb" style="accent-color: var(--accent);"> <span>...</span>
+          </label>
+          <div style="display: flex; gap: 15px; width: 100%;">
+            <button id="dup-cancel-btn" class="btn secondary" style="flex: 1;">...</button>
+            <button id="dup-confirm-btn" class="btn primary" style="flex: 1;">...</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 聊天对话助手 (覆盖全屏) -->
+      <div id="ai-chat-view" class="hidden"
+        style="position: absolute; inset: 0; z-index: 1500; background: var(--glass-bg); backdrop-filter: blur(25px); display: flex; flex-direction: column; padding: 25px; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+          <h2 id="ui-chat-title"
+            style="margin: 0; font-size: 20px; background: var(--h1-gradient); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            ...</h2>
+          <button id="close-chat-btn" class="control-btn" style="padding: 5px;" title="关闭">
+            <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div id="chat-messages"
+          style="flex: 1; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; gap: 15px;">
+          <!-- 消息内容动态渲染 -->
+          <div class="chat-row ai" id="chat-welcome-row">
+            <div class="chat-avatar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                <circle cx="12" cy="5" r="2"></circle>
+                <path d="M12 7v4"></path>
+                <line x1="8" y1="16" x2="8" y2="16"></line>
+                <line x1="16" y1="16" x2="16" y2="16"></line>
+              </svg>
+            </div>
+            <div class="chat-bubble ai" id="chat-welcome-msg">
+              <span id="chat-welcome-text">...</span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style="margin-top: 20px; display: flex; gap: 10px; background: rgba(255,255,255,0.06); padding: 5px 10px; border-radius: 20px; border: 1px solid var(--glass-border); align-items: center;">
+          <input type="text" id="chat-input" placeholder="..."
+            style="flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); padding: 8px 10px; font-size: 14px;">
+          <button id="send-chat-btn" class="btn primary small" style="padding: 6px 18px; border-radius: 12px;"
+            title="发送">...</button>
+        </div>
+
+        <!-- 迷你播放器底栏 - 增强预览版 -->
+        <div id="mini-player" class="mini-player-bar" style="margin-top: 35px;">
+          <!-- 左侧：封面与曲目信息 -->
+          <div class="mini-player-left">
+            <img id="mini-cover" src="" alt="Cover" class="mini-album-cover" title="点击返回播放器">
+            <div class="mini-track-info">
+              <div id="mini-track-title" class="mini-title">...</div>
+              <div id="mini-track-artist" class="mini-artist">...</div>
+            </div>
+          </div>
+
+          <!-- 中间：核心控制 -->
+          <div class="mini-player-center">
+            <div class="mini-player-controls">
+              <button id="mini-prev-btn" class="mini-control-btn prev" title="上一首">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+                </svg>
+              </button>
+              <button id="mini-play-pause-btn" class="mini-control-btn main-play" title="播放/暂停">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                  <path d="M8 5v14l11-7z"></path>
+                </svg>
+              </button>
+              <button id="mini-next-btn" class="mini-control-btn next" title="下一首">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 右侧：时间显示 -->
+          <div class="mini-player-right">
+            <span id="mini-time-current" class="mini-time">0:00</span>
+          </div>
+
+          <div class="mini-player-progress">
+            <input type="range" id="mini-progress-bar" class="mini-progress-slider" min="0" value="0" step="1"
+              title="时间进度">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debug 侧边面板 (Debug Side Panel) -->
+    <div id="debug-view" class="debug-panel hidden">
+      <div class="debug-header">
+        <h2 id="ui-debug-title">Debug Panel</h2>
+        <button id="close-debug-btn" class="control-btn" style="padding: 5px;" title="关闭 (Close)">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="debug-content">
+        <div class="debug-section">
+          <h4 id="ui-debug-profile">Account Info</h4>
+          <div id="debug-profile-data" class="profile-debug-row">
+            <span class="loading-text">Loading Profile...</span>
+          </div>
+          <div style="margin-top: 10px; width: 100%;">
+            <div style="font-size: 11px; opacity: 0.7; margin-bottom: 4px;" id="ui-debug-spotify-id-label">Spotify Client ID</div>
+            <input type="text" id="debug-custom-spotify-client-id" placeholder="默认使用系统预设">
+          </div>
+        </div>
+        <div class="debug-section">
+          <h4 id="ui-debug-tags">Interest Tags</h4>
+          <div id="debug-tags-data" class="debug-tags-row">
+            <span class="loading-text">No Tags Selected</span>
+          </div>
+        </div>
+        <div class="debug-section"
+          style="margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--glass-border);">
+          <h4 id="ui-debug-llm-settings">LLM-Based Recommendation Settings</h4>
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+            <span id="debug-workflow-label" style="font-size: 13px; opacity: 0.8;">Workflow Mode</span>
+            <select id="debug-workflow-select" title="Select AI Workflow Mode"
+              style="background: rgba(255,255,255,0.05); color: var(--text-primary); border: 1px solid var(--glass-border); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; outline: none;">
+              <option value="v2" selected>V2 (Structured)</option>
+              <option value="v1">V1 (Stateless)</option>
+              <option value="v0">V0 (Deprecated)</option>
+            </select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+            <label
+              style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 12px; opacity: 0.8;">
+              <span>Enable AI Search (Web)</span>
+              <input type="checkbox" id="debug-ai-search"
+                style="width: 14px; height: 14px; accent-color: var(--accent);">
+            </label>
+            <label
+              style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 12px; opacity: 0.8;">
+              <span>Enable Deep Thinking</span>
+              <input type="checkbox" id="debug-ai-thinking"
+                style="width: 14px; height: 14px; accent-color: var(--accent);">
+            </label>
+          </div>
+
+          <div style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed var(--glass-border);">
+            <h5 style="margin: 0 0 10px 0; font-size: 12px; opacity: 0.9;">Generation Temperature</h5>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div class="temp-control">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
+                  <span>Phase 1 (Intent)</span>
+                  <span id="temp-v1-label">0.7</span>
+                </div>
+                <input type="range" id="temp-phase1" min="0" max="1" step="0.1" value="0.7" style="width: 100%; accent-color: var(--accent);">
+              </div>
+              <div class="temp-control">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
+                  <span>Phase 2 (Keywords)</span>
+                  <span id="temp-v2-label">0.7</span>
+                </div>
+                <input type="range" id="temp-phase2" min="0" max="1" step="0.1" value="0.7" style="width: 100%; accent-color: var(--accent);">
+              </div>
+              <div class="temp-control">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
+                  <span>Phase 3 (Curation)</span>
+                  <span id="temp-v3-label">0.7</span>
+                </div>
+                <input type="range" id="temp-phase3" min="0" max="1" step="0.1" value="0.7" style="width: 100%; accent-color: var(--accent);">
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed var(--glass-border);">
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <div style="font-size: 11px; opacity: 0.7; margin-bottom: 4px;" id="ui-debug-qwen-key-label">Local Qwen API Key</div>
+                <input type="text" id="debug-local-qwen-key" placeholder="默认走代理，填写则直连 (注意安全)">
+              </div>
+              <div>
+                <div style="font-size: 11px; opacity: 0.7; margin-bottom: 4px;" id="ui-debug-worker-url-label">Cloudflare Worker URL</div>
+                <input type="text" id="debug-custom-cloudflare-url" placeholder="默认使用系统预设">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </div>
+</body>
+
+</html>
